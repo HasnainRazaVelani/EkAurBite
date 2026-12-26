@@ -3,7 +3,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { PageHeader, StatCard, LowStockAlertBanner, SectionHeader, BrandLoader } from '@/components/shared/Layout'
 import { Currency, StatusBadge, StockBadge } from '@/components/shared/Badges'
 import { Button } from '@/components/ui/button'
-import { TrendingUp, ShoppingBag, Package, Users, Plus, ChevronRight, DollarSign, AlertTriangle } from 'lucide-react'
+import { TrendingUp, ShoppingBag, Package, Users, Plus, ChevronRight, DollarSign, AlertTriangle, BarChart3 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { fetchOrders } from '@/services/orderService'
 import { fetchStockItems } from '@/services/stockService'
@@ -119,6 +119,21 @@ export default function DashboardPage() {
           accentColor="#0EA5E9"
         />
       </div>
+
+      {/* Quick link to Profit & Loss / Reports */}
+      <Link
+        to="/reports"
+        className="flex items-center gap-3 p-4 mb-6 rounded-2xl bg-white border border-gray-200 shadow-sm hover:border-purple-300 hover:shadow-md transition-all"
+      >
+        <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+          <BarChart3 size={20} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-gray-900 font-semibold text-sm">Profit & Loss Reports</p>
+          <p className="text-gray-500 text-xs">View previous months or custom dates</p>
+        </div>
+        <ChevronRight size={18} className="text-gray-400 shrink-0" />
+      </Link>
 
       {/* Stock Snapshot */}
       <SectionHeader
