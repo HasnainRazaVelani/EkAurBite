@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
-import { PageHeader, StatCard, LowStockAlertBanner, SectionHeader, LoadingSpinner } from '@/components/shared/Layout'
+import { PageHeader, StatCard, LowStockAlertBanner, SectionHeader, BrandLoader } from '@/components/shared/Layout'
 import { Currency, StatusBadge, StockBadge } from '@/components/shared/Badges'
 import { Button } from '@/components/ui/button'
 import { TrendingUp, ShoppingBag, Package, Users, Plus, ChevronRight, DollarSign, AlertTriangle } from 'lucide-react'
@@ -62,16 +62,8 @@ export default function DashboardPage() {
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
 
   if (loading) return (
-    <div className="min-h-[60vh] flex items-center justify-center">
-      <div className="text-center space-y-3">
-        <img
-          src="/logo.png"
-          alt="Ek Aur Bite"
-          className="w-16 h-16 rounded-full object-cover mx-auto shadow-md"
-        />
-        <LoadingSpinner size="lg" />
-        <p className="text-muted-foreground text-sm">Loading dashboard...</p>
-      </div>
+    <div className="min-h-[65vh] flex items-center justify-center">
+      <BrandLoader message="Loading dashboard..." />
     </div>
   )
 

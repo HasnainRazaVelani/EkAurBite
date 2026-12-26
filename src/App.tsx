@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'
 import { AppShell } from '@/components/layout/Navigation'
-import { LoadingSpinner } from '@/components/shared/Layout'
+import { BrandLoader } from '@/components/shared/Layout'
 import { Toaster } from '@/components/ui/toast'
 import LoginPage from '@/pages/Login'
 import DashboardPage from '@/pages/Dashboard'
@@ -20,16 +20,8 @@ function ProtectedRoutes() {
 
   if (loading) {
     return (
-      <div className="min-h-dvh flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <img
-            src="/logo.png"
-            alt="Ek Aur Bite"
-            className="w-16 h-16 rounded-full object-cover mx-auto shadow-md"
-          />
-          <LoadingSpinner size="lg" />
-          <p className="text-muted-foreground text-sm">Loading...</p>
-        </div>
+      <div className="min-h-dvh flex items-center justify-center p-4">
+        <BrandLoader message="Loading..." />
       </div>
     )
   }

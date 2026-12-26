@@ -130,13 +130,30 @@ export function PageHeader({ title, subtitle, action, back }: PageHeaderProps) {
 
 // ===================== LOADING SPINNER =====================
 
-export function LoadingSpinner({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
-  const sizes = { sm: 'w-4 h-4', md: 'w-8 h-8', lg: 'w-12 h-12' }
+export function LoadingSpinner({ size = 'md', className }: { size?: 'sm' | 'md' | 'lg'; className?: string }) {
+  const sizes = { sm: 'w-4 h-4 border-2', md: 'w-8 h-8 border-[3px]', lg: 'w-11 h-11 border-[3px]' }
   return (
     <div className={cn(
-      'rounded-full border-2 border-primary/20 border-t-primary animate-spin',
-      sizes[size]
+      'shrink-0 rounded-full border-purple-200 border-t-purple-600 animate-spin',
+      sizes[size],
+      className
     )} />
+  )
+}
+
+export function BrandLoader({ message = 'Loading...' }: { message?: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-4 text-center">
+      <div className="relative flex items-center justify-center w-24 h-24">
+        <div className="absolute inset-0 rounded-full border-[3px] border-purple-100 border-t-purple-600 border-r-pink-500 animate-spin" />
+        <img
+          src="/logo.png"
+          alt="Ek Aur Bite"
+          className="w-20 h-20 rounded-full object-cover shadow-md"
+        />
+      </div>
+      <p className="text-sm font-medium text-gray-500 tracking-wide">{message}</p>
+    </div>
   )
 }
 

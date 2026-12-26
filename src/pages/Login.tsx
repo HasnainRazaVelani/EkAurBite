@@ -107,7 +107,7 @@ export default function LoginPage() {
             >
               {loading ? (
                 <span className="flex items-center gap-2">
-                  <LoadingSpinner size="sm" /> Signing in...
+                  <LoadingSpinner size="sm" className="border-white/30 border-t-white" /> Signing in...
                 </span>
               ) : (
                 'Sign In'
