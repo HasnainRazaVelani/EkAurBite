@@ -359,7 +359,7 @@ export default function ProductsPage() {
               </div>
             </div>
 
-            <div className="flex gap-3 px-4 sm:px-6 py-3 sm:py-4 shrink-0 border-t border-border/50 bg-card">
+            <div className="flex gap-3 px-4 sm:px-6 py-3 sm:py-4 shrink-0 border-t border-white/10" style={{ background: 'var(--card)' }}>
               <Button variant="outline" onClick={() => setModal({ open: false })} className="flex-1">Cancel</Button>
               <Button onClick={save} disabled={saving || !fName.trim()} className="flex-1 gradient-brand border-0 text-white">
                 {saving ? 'Saving...' : 'Save Product'}
