@@ -387,10 +387,10 @@ export default function ExpensesPage() {
             <button
               key={f.value}
               onClick={() => setSelectedCategory(f.value)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
                 isSelected
-                  ? 'bg-primary text-white'
-                  : 'glass text-muted-foreground hover:text-foreground'
+                  ? 'gradient-brand text-white shadow-sm'
+                  : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
               }`}
             >
               {f.emoji && <span>{f.emoji}</span>}

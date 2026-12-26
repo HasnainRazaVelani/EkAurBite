@@ -234,20 +234,20 @@ export default function OrderDetailPage() {
           ].map((step, i, arr) => (
             <div key={step.label} className="flex items-center flex-1">
               <div className="flex flex-col items-center">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center ${step.done ? 'bg-primary text-white' : 'bg-secondary text-muted-foreground'}`}>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center ${step.done ? 'gradient-brand text-white shadow-sm' : 'bg-gray-100 border border-gray-200 text-gray-400'}`}>
                   <step.icon size={14} />
                 </div>
-                <p className="text-xs mt-1 font-medium text-center" style={{ color: step.done ? 'var(--primary)' : 'var(--muted-foreground)' }}>
+                <p className={`text-xs mt-1 font-medium text-center ${step.done ? 'text-purple-700' : 'text-gray-400'}`}>
                   {step.label}
                 </p>
                 {step.date && (
-                  <p className="text-muted-foreground text-xs text-center">
+                  <p className="text-gray-500 text-xs text-center">
                     {format(new Date(step.date), 'dd MMM')}
                   </p>
                 )}
               </div>
               {i < arr.length - 1 && (
-                <div className={`flex-1 h-0.5 mx-1 mb-6 ${step.done && arr[i + 1].done ? 'bg-primary' : 'bg-secondary'}`} />
+                <div className={`flex-1 h-0.5 mx-1 mb-6 ${step.done && arr[i + 1].done ? 'bg-purple-500' : 'bg-gray-200'}`} />
               )}
             </div>
           ))}

@@ -108,15 +108,15 @@ export default function OrdersPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
+      <div className="flex flex-wrap gap-2 pb-1">
         {STATUS_FILTERS.map(f => (
           <button
             key={f.value}
             onClick={() => setStatusFilter(f.value)}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${
               statusFilter === f.value
-                ? 'bg-primary text-white'
-                : 'glass text-muted-foreground hover:text-foreground'
+                ? 'gradient-brand text-white shadow-sm'
+                : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
             }`}
           >
             {f.label}
