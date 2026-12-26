@@ -104,38 +104,38 @@ export default function CustomersPage() {
         />
 
         {/* Customer info */}
-        <div className="glass rounded-2xl p-5 border border-border space-y-2">
+        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm space-y-2.5">
           {selectedCustomer.phone && (
-            <div className="flex items-center gap-2 text-sm">
-              <Phone size={14} className="text-muted-foreground" />
-              <span className="text-foreground">{selectedCustomer.phone}</span>
+            <div className="flex items-center gap-2.5 text-sm text-gray-700">
+              <Phone size={15} className="text-purple-500 shrink-0" />
+              <span className="font-medium">{selectedCustomer.phone}</span>
             </div>
           )}
           {selectedCustomer.address && (
-            <div className="flex items-center gap-2 text-sm">
-              <MapPin size={14} className="text-muted-foreground" />
-              <span className="text-foreground">{selectedCustomer.address}</span>
+            <div className="flex items-start gap-2.5 text-sm text-gray-700">
+              <MapPin size={15} className="text-purple-500 shrink-0 mt-0.5" />
+              <span>{selectedCustomer.address}</span>
             </div>
           )}
         </div>
 
         {/* Stats */}
         <div className="grid grid-cols-3 gap-3">
-          <div className="glass rounded-xl p-4 text-center">
-            <p className="text-xl font-bold font-display text-primary">{selectedCustomer.total_orders}</p>
-            <p className="text-muted-foreground text-xs">Orders</p>
+          <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-200 shadow-sm text-center">
+            <p className="text-xl font-bold font-display text-gray-900">{selectedCustomer.total_orders}</p>
+            <p className="text-gray-500 text-xs mt-0.5">Orders</p>
           </div>
-          <div className="glass rounded-xl p-4 text-center">
-            <p className="text-xl font-bold font-display text-emerald-400"><Currency amount={selectedCustomer.total_spent} /></p>
-            <p className="text-muted-foreground text-xs">Total Spent</p>
+          <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-200 shadow-sm text-center">
+            <p className="text-xl font-bold font-display text-emerald-600"><Currency amount={selectedCustomer.total_spent} /></p>
+            <p className="text-gray-500 text-xs mt-0.5">Total Spent</p>
           </div>
-          <div className="glass rounded-xl p-4 text-center">
-            <p className="text-xl font-bold font-display text-foreground">
+          <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-200 shadow-sm text-center">
+            <p className="text-xl font-bold font-display text-gray-900">
               {selectedCustomer.last_order_date
                 ? format(new Date(selectedCustomer.last_order_date), 'dd MMM')
                 : '—'}
             </p>
-            <p className="text-muted-foreground text-xs">Last Order</p>
+            <p className="text-gray-500 text-xs mt-0.5">Last Order</p>
           </div>
         </div>
 
@@ -180,7 +180,7 @@ export default function CustomersPage() {
     <div className="animate-fade-in space-y-5">
       <PageHeader
         title="Customers"
-        subtitle={`${customers.length} customers total`}
+        subtitle={`${customers.length} customer${customers.length !== 1 ? 's' : ''} total`}
         action={
           <Button onClick={openAdd} className="gradient-brand border-0 text-white gap-2">
             <Plus size={16} /> Add Customer
@@ -190,23 +190,27 @@ export default function CustomersPage() {
 
       {/* Top stats */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="glass rounded-xl p-4 text-center">
-          <p className="text-2xl font-bold font-display text-primary">{customers.length}</p>
-          <p className="text-muted-foreground text-xs">Total Customers</p>
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 text-center">
+          <p className="text-2xl font-bold font-display text-gray-900">{customers.length}</p>
+          <p className="text-gray-500 text-xs mt-0.5">Total Customers</p>
         </div>
-        <div className="glass rounded-xl p-4 text-center">
-          <p className="text-2xl font-bold font-display text-emerald-400">
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 text-center">
+          <p className="text-2xl font-bold font-display text-emerald-600">
             <Currency amount={customers.reduce((s, c) => s + c.total_spent, 0)} />
           </p>
-          <p className="text-muted-foreground text-xs">Total Revenue</p>
+          <p className="text-gray-500 text-xs mt-0.5">Total Revenue</p>
         </div>
       </div>
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
-        <Input placeholder="Search by name or phone..." value={search} onChange={e => setSearch(e.target.value)}
-          className="pl-9 bg-secondary/50" />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+        <Input
+          placeholder="Search by name or phone..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="pl-10 h-11 rounded-xl border-gray-200 bg-white shadow-sm"
+        />
       </div>
 
       {loading ? (
@@ -219,41 +223,76 @@ export default function CustomersPage() {
           action={<Button onClick={openAdd} className="gradient-brand border-0 text-white gap-2"><Plus size={16} /> Add Customer</Button>}
         />
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {filtered.map(c => (
-            <div key={c.id} className="glass rounded-xl border border-border flex items-center gap-3 p-4 card-hover">
-              {/* Avatar */}
-              <div className="w-10 h-10 rounded-xl gradient-brand flex items-center justify-center text-white font-bold text-sm shrink-0">
-                {c.name.charAt(0).toUpperCase()}
+            <div
+              key={c.id}
+              className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 transition-all hover:shadow-md"
+            >
+              {/* Top row: Avatar, Name/Contact, Actions */}
+              <div className="flex items-start gap-3">
+                <button
+                  onClick={() => viewCustomer(c)}
+                  className="flex items-start gap-3 flex-1 min-w-0 text-left"
+                >
+                  <div className="w-11 h-11 rounded-xl gradient-brand flex items-center justify-center text-white font-bold text-base shrink-0 shadow-sm">
+                    {c.name.charAt(0).toUpperCase()}
+                  </div>
+
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <p className="text-gray-900 font-semibold text-base leading-tight truncate">
+                      {c.name}
+                    </p>
+                    {c.phone && (
+                      <p className="text-gray-600 text-xs flex items-center gap-1.5 whitespace-nowrap">
+                        <Phone size={12} className="text-gray-400 shrink-0" />
+                        <span>{c.phone}</span>
+                      </p>
+                    )}
+                    {c.address && (
+                      <p className="text-gray-500 text-xs flex items-start gap-1.5">
+                        <MapPin size={12} className="text-gray-400 shrink-0 mt-0.5" />
+                        <span className="truncate">{c.address}</span>
+                      </p>
+                    )}
+                  </div>
+                </button>
+
+                {/* Actions */}
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={() => openEdit(c)}
+                    aria-label="Edit customer"
+                    className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors"
+                  >
+                    <Pencil size={14} />
+                  </button>
+                  <button
+                    onClick={() => setDeleteConfirm(c.id)}
+                    aria-label="Delete customer"
+                    className="w-8 h-8 rounded-lg bg-rose-50/70 border border-rose-200/70 flex items-center justify-center text-rose-500 hover:bg-rose-100 transition-colors"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
               </div>
 
-              {/* Info */}
-              <button className="flex-1 min-w-0 text-left" onClick={() => viewCustomer(c)}>
-                <p className="text-foreground font-semibold text-sm">{c.name}</p>
-                <div className="flex items-center gap-2 mt-0.5">
-                  {c.phone && <span className="text-muted-foreground text-xs flex items-center gap-1"><Phone size={9} /> {c.phone}</span>}
-                  {c.address && <span className="text-muted-foreground text-xs truncate flex items-center gap-1"><MapPin size={9} /> {c.address}</span>}
+              {/* Bottom row: Orders & Revenue */}
+              <button
+                onClick={() => viewCustomer(c)}
+                className="w-full mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-left"
+              >
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-medium">
+                  <ShoppingBag size={12} />
+                  {c.total_orders} {c.total_orders === 1 ? 'Order' : 'Orders'}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-emerald-600 font-bold text-base">
+                    <Currency amount={c.total_spent} />
+                  </span>
+                  <ChevronRight size={15} className="text-gray-400" />
                 </div>
               </button>
-
-              {/* Stats */}
-              <div className="text-right shrink-0">
-                <div className="flex items-center gap-1 justify-end">
-                  <ShoppingBag size={12} className="text-muted-foreground" />
-                  <span className="text-muted-foreground text-xs">{c.total_orders}</span>
-                </div>
-                <p className="text-emerald-400 text-sm font-semibold"><Currency amount={c.total_spent} /></p>
-              </div>
-
-              {/* Actions */}
-              <div className="flex gap-1 shrink-0">
-                <button onClick={() => openEdit(c)} className="w-7 h-7 rounded-lg glass flex items-center justify-center text-muted-foreground hover:text-foreground">
-                  <Pencil size={12} />
-                </button>
-                <button onClick={() => setDeleteConfirm(c.id)} className="w-7 h-7 rounded-lg glass flex items-center justify-center text-muted-foreground hover:text-rose-400">
-                  <Trash2 size={12} />
-                </button>
-              </div>
             </div>
           ))}
         </div>
