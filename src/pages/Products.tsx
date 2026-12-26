@@ -12,7 +12,7 @@ import {
 import { fetchStockItems } from '@/services/stockService'
 import type { ProductWithIngredients, StockItemWithStatus, StockUnit } from '@/lib/database.types'
 import { Link } from 'react-router-dom'
-import { Plus, Pencil, Trash2, Camera, ShoppingBag, Copy, Package } from 'lucide-react'
+import { Plus, Pencil, Trash2, Camera, ShoppingBag, Copy, Package, Search, ChevronDown, ChevronUp } from 'lucide-react'
 
 const UNITS: StockUnit[] = ['gram', 'kg', 'piece', 'litre', 'ml']
 
@@ -34,6 +34,10 @@ export default function ProductsPage() {
   const [modal, setModal] = useState<{ open: boolean; editing?: ProductWithIngredients }>({ open: false })
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [expandedRecipes, setExpandedRecipes] = useState<Record<string, boolean>>({})
+
+  const toggleRecipe = (id: string) =>
+    setExpandedRecipes(prev => ({ ...prev, [id]: !prev[id] }))
 
   // Form state
   const [fName, setFName] = useState('')
@@ -153,17 +157,26 @@ export default function ProductsPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="glass rounded-xl p-4 text-center">
-          <p className="text-2xl font-bold font-display text-primary">{products.length}</p>
-          <p className="text-muted-foreground text-xs mt-0.5">Total Products</p>
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 text-center">
+          <p className="text-2xl font-bold font-display text-gray-900">{products.length}</p>
+          <p className="text-gray-500 text-xs mt-0.5">Total Products</p>
         </div>
-        <div className="glass rounded-xl p-4 text-center">
-          <p className="text-2xl font-bold font-display text-emerald-400">{products.filter(p => p.is_active).length}</p>
-          <p className="text-muted-foreground text-xs mt-0.5">Active</p>
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 text-center">
+          <p className="text-2xl font-bold font-display text-emerald-600">{products.filter(p => p.is_active).length}</p>
+          <p className="text-gray-500 text-xs mt-0.5">Active</p>
         </div>
       </div>
 
-      <Input placeholder="Search products..." value={search} onChange={e => setSearch(e.target.value)} className="bg-secondary/50" />
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+        <Input
+          placeholder="Search products..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="pl-10 h-11 rounded-xl border-gray-200 bg-white shadow-sm"
+        />
+      </div>
 
       {loading ? (
         <div className="flex justify-center py-16"><LoadingSpinner size="lg" /></div>
@@ -175,74 +188,130 @@ export default function ProductsPage() {
           action={<Button onClick={openAdd} className="gradient-brand border-0 text-white gap-2"><Plus size={16} /> Add First Product</Button>}
         />
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {filtered.map(p => (
-            <div key={p.id} className="glass rounded-2xl overflow-hidden border border-border card-hover">
-              {/* Photo or emoji */}
-              <div className="relative h-24 md:h-32 bg-gradient-to-br from-purple-900/40 to-pink-900/30 flex items-center justify-center">
-                {p.photo_url ? (
-                  <img src={p.photo_url} alt={p.name} className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-6xl opacity-60">🍫</span>
-                )}
-                <div className="absolute top-2 right-2 flex gap-1">
-                  <button onClick={() => openClone(p)}
-                    className="w-7 h-7 rounded-lg bg-black/40 backdrop-blur-sm text-white flex items-center justify-center hover:bg-black/60"
-                    title="Clone product">
-                    <Copy size={12} />
-                  </button>
-                  <button onClick={() => openEdit(p)}
-                    className="w-7 h-7 rounded-lg bg-black/40 backdrop-blur-sm text-white flex items-center justify-center hover:bg-black/60">
-                    <Pencil size={12} />
-                  </button>
-                  <button onClick={() => setDeleteConfirm(p.id)}
-                    className="w-7 h-7 rounded-lg bg-black/40 backdrop-blur-sm text-rose-400 flex items-center justify-center hover:bg-black/60">
-                    <Trash2 size={12} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-4">
-                <div className="flex items-start justify-between mb-3">
-                  <div>
-                    <h3 className="font-bold text-foreground text-sm md:text-base">{p.name}</h3>
-                    {p.description && <p className="text-muted-foreground text-xs mt-0.5">{p.description}</p>}
-                  </div>
-                  <div className="text-right shrink-0 ml-2">
-                    <p className="text-primary font-bold text-sm md:text-lg"><Currency amount={p.default_selling_price} /></p>
-                    <p className="text-muted-foreground text-xs">sell price</p>
-                  </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+          {filtered.map(p => {
+            const isExpanded = !!expandedRecipes[p.id]
+            return (
+              <div
+                key={p.id}
+                className="bg-white rounded-2xl overflow-hidden border border-gray-200 shadow-sm hover:shadow-md transition-all flex flex-col"
+              >
+                {/* Clean unobstructed photo */}
+                <div className="relative aspect-[4/3] bg-gradient-to-br from-purple-50 to-pink-50 flex items-center justify-center overflow-hidden">
+                  {p.photo_url ? (
+                    <img src={p.photo_url} alt={p.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <img src="/logo.png" alt="" className="w-16 h-16 rounded-full object-cover opacity-80 shadow-sm" />
+                  )}
                 </div>
 
-                {/* Ingredients */}
-                {p.ingredients.length > 0 && (
-                  <div className="space-y-1 mb-3">
-                    <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Recipe</p>
-                    {p.ingredients.map(ing => (
-                      <div key={ing.id} className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground flex items-center gap-1">
-                          <Package size={10} /> {ing.stock_item?.name}
-                        </span>
-                        <span className="text-foreground">{unitLabel(ing.unit, ing.quantity_used)}</span>
+                {/* Card body */}
+                <div className="p-3 sm:p-4 flex flex-col flex-1">
+                  <h3 className="font-bold text-gray-900 text-sm sm:text-base leading-snug line-clamp-2">
+                    {p.name}
+                  </h3>
+                  {p.description && (
+                    <p className="hidden sm:block text-gray-500 text-xs mt-1 line-clamp-2">{p.description}</p>
+                  )}
+
+                  {/* Price */}
+                  <div className="mt-1.5 flex items-baseline gap-1.5">
+                    <span className="text-purple-700 font-bold text-base sm:text-lg">
+                      <Currency amount={p.default_selling_price} />
+                    </span>
+                    <span className="text-gray-400 text-[11px]">sell price</span>
+                  </div>
+
+                  {/* Ingredients / Recipe: collapsible pill on mobile, clean list on desktop */}
+                  {p.ingredients.length > 0 && (
+                    <div className="mt-2.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleRecipe(p.id)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 text-[11px] font-medium transition-colors sm:hidden"
+                      >
+                        <Package size={11} />
+                        <span>{p.ingredients.length} items</span>
+                        {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                      </button>
+
+                      <div className={`${isExpanded ? 'block' : 'hidden'} sm:block mt-2 space-y-1.5`}>
+                        <p className="hidden sm:block text-gray-400 text-[10px] font-semibold uppercase tracking-wider mb-1">
+                          Recipe
+                        </p>
+                        {p.ingredients.map(ing => (
+                          <div
+                            key={ing.id}
+                            className="flex items-start justify-between gap-2 text-[11px] sm:text-xs"
+                          >
+                            <span className="text-gray-600 flex items-start gap-1 min-w-0">
+                              <Package size={10} className="text-gray-400 shrink-0 mt-0.5 hidden sm:block" />
+                              <span className="truncate sm:whitespace-normal">{ing.stock_item?.name}</span>
+                            </span>
+                            <span className="text-gray-900 font-semibold whitespace-nowrap shrink-0">
+                              {unitLabel(ing.unit, ing.quantity_used)}
+                            </span>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                )}
+                    </div>
+                  )}
 
-                <Link to={`/orders/new?product=${p.id}`}>
-                  <Button size="sm" className="w-full gradient-brand border-0 text-white gap-2 mt-1">
-                    <ShoppingBag size={14} /> Create Order
-                  </Button>
-                </Link>
+                  {/* Footer CTA + Actions */}
+                  <div className="mt-auto pt-3 space-y-2">
+                    <Link to={`/orders/new?product=${p.id}`} className="block">
+                      <Button
+                        size="sm"
+                        className="w-full h-9 rounded-xl gradient-brand border-0 text-white text-xs sm:text-sm font-semibold gap-1.5 shadow-sm"
+                      >
+                        <ShoppingBag size={13} /> Order
+                      </Button>
+                    </Link>
+
+                    <div className="flex items-center justify-around pt-1.5 border-t border-gray-100">
+                      <button
+                        type="button"
+                        onClick={() => openClone(p)}
+                        title="Clone product"
+                        aria-label="Clone product"
+                        className="p-1.5 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+                      >
+                        <Copy size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(p)}
+                        title="Edit product"
+                        aria-label="Edit product"
+                        className="p-1.5 rounded-lg text-gray-500 hover:text-purple-700 hover:bg-purple-50 transition-colors"
+                      >
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirm(p.id)}
+                        title="Delete product"
+                        aria-label="Delete product"
+                        className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
 
           {/* Add product card */}
-          <button onClick={openAdd}
-            className="glass rounded-2xl border-2 border-dashed border-border hover:border-primary/40 transition-colors flex flex-col items-center justify-center gap-2 p-8 text-muted-foreground hover:text-primary min-h-[200px]">
-            <Plus size={28} />
-            <p className="font-medium text-sm">Add New Product</p>
+          <button
+            onClick={openAdd}
+            className="bg-white/80 rounded-2xl border-2 border-dashed border-gray-300 hover:border-purple-400 hover:bg-purple-50/40 transition-colors flex flex-col items-center justify-center gap-2.5 p-6 text-gray-500 hover:text-purple-700 min-h-[220px]"
+          >
+            <span className="w-11 h-11 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center">
+              <Plus size={22} />
+            </span>
+            <p className="font-semibold text-sm text-center">Add New Product</p>
           </button>
         </div>
       )}
