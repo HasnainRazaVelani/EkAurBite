@@ -72,7 +72,10 @@ export default function SettingsPage() {
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-muted-foreground">App</span>
-            <span className="text-foreground font-medium">🍫 Ek Aur Bite</span>
+            <span className="text-foreground font-medium flex items-center gap-1.5">
+              <img src="/logo.png" alt="" className="w-5 h-5 rounded-full object-cover" />
+              Ek Aur Bite
+            </span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Version</span>

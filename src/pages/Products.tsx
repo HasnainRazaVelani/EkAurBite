@@ -248,19 +248,21 @@ export default function ProductsPage() {
 
       {/* ── Add/Edit Modal ─────────────────────────── */}
       {modal.open && (
-        <div className="fixed inset-0 z-[9999] overflow-y-auto flex items-end md:items-center justify-center p-4 pb-8 md:pb-4 bg-black/70 backdrop-blur-sm">
-          <div className="modal-glass rounded-2xl w-full max-w-lg p-6 animate-slide-up my-auto">
-            <h2 className="text-lg font-bold font-display mb-5">
-              {modal.editing ? 'Edit Product' : 'Add Product'}
-            </h2>
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/80 backdrop-blur-sm">
+          <div className="modal-glass rounded-2xl w-full max-w-lg max-h-[85dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden animate-slide-up">
+            <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-3 shrink-0 border-b border-border/50">
+              <h2 className="text-lg font-bold font-display">
+                {modal.editing ? 'Edit Product' : 'Add Product'}
+              </h2>
+            </div>
 
-            <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-4">
               {/* Photo */}
               <div>
                 <Label className="text-muted-foreground text-sm">Product Photo (optional)</Label>
                 <div className="mt-1 flex items-center gap-3">
                   <div
-                    className="w-20 h-20 rounded-xl bg-secondary flex items-center justify-center cursor-pointer hover:bg-secondary/80 overflow-hidden border-2 border-dashed border-border"
+                    className="w-20 h-20 shrink-0 rounded-xl bg-secondary flex items-center justify-center cursor-pointer hover:bg-secondary/80 overflow-hidden border-2 border-dashed border-border"
                     onClick={() => photoInputRef.current?.click()}
                   >
                     {fPhotoPreview ? (
@@ -269,7 +271,7 @@ export default function ProductsPage() {
                       <Camera size={24} className="text-muted-foreground" />
                     )}
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <Button variant="outline" size="sm" onClick={() => photoInputRef.current?.click()}>
                       {fPhotoPreview ? 'Change Photo' : 'Upload Photo'}
                     </Button>
@@ -301,40 +303,63 @@ export default function ProductsPage() {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <Label className="text-muted-foreground text-sm">Ingredients / Recipe</Label>
-                  <button onClick={addIngredient} className="text-primary text-xs font-medium hover:underline">+ Add</button>
+                  <button type="button" onClick={addIngredient} className="text-primary text-xs font-medium hover:underline">+ Add</button>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {fIngredients.map((ing, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <select
-                        value={ing.stock_item_id}
-                        onChange={e => updateIngredient(idx, 'stock_item_id', e.target.value)}
-                        className="flex-1 bg-secondary/50 border border-border rounded-lg px-2 py-1.5 text-sm text-foreground focus:outline-none focus:border-primary"
-                      >
-                        <option value="">Select item</option>
-                        {stockItems.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                      </select>
-                      <Input
-                        type="number" placeholder="Qty"
-                        value={ing.quantity_used || ''}
-                        onChange={e => updateIngredient(idx, 'quantity_used', parseFloat(e.target.value) || 0)}
-                        className="w-20 bg-secondary/50 text-sm"
-                      />
-                      <select
-                        value={ing.unit}
-                        onChange={e => updateIngredient(idx, 'unit', e.target.value)}
-                        className="w-20 bg-secondary/50 border border-border rounded-lg px-2 py-1.5 text-sm text-foreground focus:outline-none"
-                      >
-                        {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
-                      </select>
-                      <button onClick={() => removeIngredient(idx)} className="text-rose-400 hover:text-rose-300 text-lg leading-none">×</button>
+                    <div
+                      key={idx}
+                      className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 sm:p-0 rounded-xl sm:rounded-none bg-secondary/20 sm:bg-transparent border border-border/60 sm:border-0"
+                    >
+                      <div className="flex items-center gap-2 sm:flex-1 sm:min-w-0">
+                        <select
+                          value={ing.stock_item_id}
+                          onChange={e => updateIngredient(idx, 'stock_item_id', e.target.value)}
+                          className="flex-1 min-w-0 w-full bg-secondary/50 border border-border rounded-lg px-2.5 py-2 sm:py-1.5 text-sm text-foreground focus:outline-none focus:border-primary"
+                        >
+                          <option value="">Select item</option>
+                          {stockItems.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => removeIngredient(idx)}
+                          aria-label="Remove ingredient"
+                          className="sm:hidden shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 text-xl leading-none"
+                        >
+                          ×
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          placeholder="Qty"
+                          value={ing.quantity_used || ''}
+                          onChange={e => updateIngredient(idx, 'quantity_used', parseFloat(e.target.value) || 0)}
+                          className="flex-1 sm:flex-none sm:w-20 min-w-0 bg-secondary/50 text-sm h-9 sm:h-8"
+                        />
+                        <select
+                          value={ing.unit}
+                          onChange={e => updateIngredient(idx, 'unit', e.target.value)}
+                          className="flex-1 sm:flex-none sm:w-24 min-w-0 bg-secondary/50 border border-border rounded-lg px-2.5 py-2 sm:py-1.5 text-sm text-foreground focus:outline-none focus:border-primary"
+                        >
+                          {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => removeIngredient(idx)}
+                          aria-label="Remove ingredient"
+                          className="hidden sm:flex shrink-0 w-7 h-7 rounded-lg items-center justify-center text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 text-lg leading-none"
+                        >
+                          ×
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
               </div>
             </div>
 
-            <div className="flex gap-3 mt-6">
+            <div className="flex gap-3 px-4 sm:px-6 py-3 sm:py-4 shrink-0 border-t border-border/50 bg-card">
               <Button variant="outline" onClick={() => setModal({ open: false })} className="flex-1">Cancel</Button>
               <Button onClick={save} disabled={saving || !fName.trim()} className="flex-1 gradient-brand border-0 text-white">
                 {saving ? 'Saving...' : 'Save Product'}

@@ -35,9 +35,11 @@ export default function LoginPage() {
       <div className="w-full max-w-sm relative z-10 animate-slide-up">
         {/* Logo & Title */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 gradient-brand rounded-3xl text-4xl mb-4 shadow-lg shadow-purple-900/50">
-            🍫
-          </div>
+          <img
+            src="/logo.png"
+            alt="Ek Aur Bite"
+            className="w-24 h-24 rounded-full object-cover mx-auto mb-4 shadow-lg shadow-purple-900/30"
+          />
           <h1 className="text-3xl font-bold font-display gradient-text">Ek Aur Bite</h1>
           <p className="text-muted-foreground text-sm mt-1">Business Finance Manager</p>
         </div>
@@ -115,7 +117,7 @@ export default function LoginPage() {
         </div>
 
         <p className="text-center text-muted-foreground text-xs mt-6">
-          🍫 Ek Aur Bite · Chocolate Business Manager
+          Ek Aur Bite · Chocolate Business Manager
         </p>
       </div>
     </div>

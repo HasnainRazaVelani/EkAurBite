@@ -64,7 +64,11 @@ export default function DashboardPage() {
   if (loading) return (
     <div className="min-h-[60vh] flex items-center justify-center">
       <div className="text-center space-y-3">
-        <div className="text-5xl">🍫</div>
+        <img
+          src="/logo.png"
+          alt="Ek Aur Bite"
+          className="w-16 h-16 rounded-full object-cover mx-auto shadow-md"
+        />
         <LoadingSpinner size="lg" />
         <p className="text-muted-foreground text-sm">Loading dashboard...</p>
       </div>

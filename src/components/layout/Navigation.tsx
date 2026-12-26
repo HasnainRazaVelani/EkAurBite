@@ -60,9 +60,11 @@ export function SidebarNav() {
       {/* Logo */}
       <div className="mb-8 px-2 pt-2">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 gradient-brand rounded-xl flex items-center justify-center text-xl">
-            🍫
-          </div>
+          <img
+            src="/logo.png"
+            alt="Ek Aur Bite"
+            className="w-11 h-11 rounded-full object-cover shrink-0 shadow-sm"
+          />
           <div>
             <h1 className="font-bold font-display text-lg gradient-text">Ek Aur Bite</h1>
             <p className="text-muted-foreground text-xs">Business Manager</p>
@@ -98,8 +100,9 @@ export function SidebarNav() {
 
       {/* Bottom branding */}
       <div className="mt-auto pt-4 border-t border-border px-2">
-        <p className="text-muted-foreground text-xs text-center">
-          🍫 Ek Aur Bite v1.0
+        <p className="text-muted-foreground text-xs flex items-center justify-center gap-1.5">
+          <img src="/logo.png" alt="" className="w-4 h-4 rounded-full object-cover" />
+          Ek Aur Bite v1.0
         </p>
       </div>
     </aside>

@@ -59,17 +59,23 @@ export default function OrderDetailPage() {
     <div className={`${printMode ? 'print-bill' : ''}`}>
       {/* Bill header */}
       <div className="glass rounded-2xl p-6 border border-border mb-4">
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <h1 className="text-2xl font-bold font-display bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-              🍫 Ek Aur Bite
-            </h1>
-            <p className="text-muted-foreground text-sm mt-0.5">Homemade Chocolates & Sweets</p>
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div className="flex items-center gap-3">
+            <img
+              src="/logo.png"
+              alt="Ek Aur Bite"
+              className="w-12 h-12 rounded-full object-cover shrink-0 shadow-sm"
+            />
+            <div>
+              <h1 className="text-2xl font-bold font-display bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                Ek Aur Bite
+              </h1>
+              <p className="text-muted-foreground text-sm mt-0.5">Homemade Chocolates & Sweets</p>
+            </div>
           </div>
-          <div className="text-right">
-            <p className="text-muted-foreground text-xs">Invoice</p>
-            <p className="text-foreground font-bold text-lg">#{order.order_number}</p>
-            <p className="text-muted-foreground text-xs">{format(new Date(order.ordered_at), 'dd MMM yyyy')}</p>
+          <div className="text-right shrink-0">
+            <p className="text-foreground font-bold text-base">Invoice</p>
+            <p className="text-muted-foreground text-xs mt-0.5">{format(new Date(order.ordered_at), 'dd MMM yyyy')}</p>
           </div>
         </div>
 
@@ -177,7 +183,7 @@ export default function OrderDetailPage() {
       {/* Bill footer */}
       <div className="text-center text-muted-foreground text-xs py-3">
         <p>Thank you for your order! 🍫</p>
-        <p className="mt-0.5">Made with love by Ek Aur Bite</p>
+        <p className="mt-0.5">Made with love by Ekaurbite</p>
       </div>
     </div>
   )
@@ -185,7 +191,7 @@ export default function OrderDetailPage() {
   return (
     <div className="animate-fade-in space-y-4">
       <PageHeader
-        title={`Order #${order.order_number}`}
+        title="Order Details"
         subtitle={order.customer_name ?? 'Walk-in Customer'}
         back={() => navigate('/orders')}
         action={
@@ -263,7 +269,7 @@ export default function OrderDetailPage() {
         <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-4 pb-8 md:pb-4 bg-black/70 backdrop-blur-sm">
           <div className="modal-glass rounded-2xl w-full max-w-sm p-6 animate-slide-up">
             <h3 className="text-lg font-bold mb-1">Mark as Paid</h3>
-            <p className="text-muted-foreground text-sm mb-4">Order #{order.order_number} · <Currency amount={order.total_selling} /></p>
+            <p className="text-muted-foreground text-sm mb-4"><Currency amount={order.total_selling} /></p>
             <div className="grid grid-cols-2 gap-2 mb-5">
               {(['cash', 'online'] as PaymentMethod[]).map(m => (
                 <button key={m!} onClick={() => setPayMethod(m)}
