@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { PageHeader, SectionHeader, EmptyState, LoadingSpinner } from '@/components/shared/Layout'
+import { Portal } from '@/components/shared/Portal'
 import { StockBadge, Currency } from '@/components/shared/Badges'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -295,7 +296,8 @@ export default function StockPage() {
 
       {/* ── Add/Edit Item Modal ─────────────────────────── */}
       {itemModal.open && (
-        <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-4 pb-8 md:pb-4 bg-black/70 backdrop-blur-sm">
+        <Portal>
+          <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/80 backdrop-blur-sm">
           <div className="modal-glass rounded-2xl w-full max-w-md p-6 animate-slide-up">
             <h2 className="text-lg font-bold font-display mb-5">
               {itemModal.editing ? 'Edit Stock Item' : 'Add Stock Item'}
@@ -336,12 +338,14 @@ export default function StockPage() {
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
 
       {/* ── Add Purchase Modal ───────────────────────────── */}
       {purchaseModal.open && purchaseModal.item && (
-        <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-4 pb-8 md:pb-4 bg-black/70 backdrop-blur-sm">
+        <Portal>
+          <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/80 backdrop-blur-sm">
           <div className="modal-glass rounded-2xl w-full max-w-md p-6 animate-slide-up">
             <h2 className="text-lg font-bold font-display mb-1">Record Purchase</h2>
             <p className="text-muted-foreground text-sm mb-5">{purchaseModal.item.name}</p>
@@ -383,12 +387,14 @@ export default function StockPage() {
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
 
       {/* ── Delete Confirm ──────────────────────────────── */}
       {deleteConfirm && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <Portal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="modal-glass rounded-2xl w-full max-w-sm p-6 text-center animate-slide-up">
             <div className="text-4xl mb-3">🗑️</div>
             <h3 className="text-lg font-bold mb-2">Delete Stock Item?</h3>
@@ -401,7 +407,8 @@ export default function StockPage() {
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
     </div>
   )

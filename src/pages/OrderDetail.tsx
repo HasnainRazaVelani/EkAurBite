@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { PageHeader, LoadingSpinner } from '@/components/shared/Layout'
+import { Portal } from '@/components/shared/Portal'
 import { StatusBadge, PaymentBadge, Currency } from '@/components/shared/Badges'
 import { Button } from '@/components/ui/button'
 import { fetchOrder, updateOrderStatus, updateOrder } from '@/services/orderService'
@@ -266,7 +267,8 @@ export default function OrderDetailPage() {
 
       {/* Mark Paid Modal */}
       {payModal && (
-        <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-4 pb-8 md:pb-4 bg-black/70 backdrop-blur-sm">
+        <Portal>
+          <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/80 backdrop-blur-sm">
           <div className="modal-glass rounded-2xl w-full max-w-sm p-6 animate-slide-up">
             <h3 className="text-lg font-bold mb-1">Mark as Paid</h3>
             <p className="text-muted-foreground text-sm mb-4"><Currency amount={order.total_selling} /></p>
@@ -285,7 +287,8 @@ export default function OrderDetailPage() {
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
     </div>
   )

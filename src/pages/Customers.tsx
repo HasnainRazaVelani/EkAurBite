@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { PageHeader, EmptyState, LoadingSpinner } from '@/components/shared/Layout'
+import { Portal } from '@/components/shared/Portal'
 import { Currency } from '@/components/shared/Badges'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -260,7 +261,8 @@ export default function CustomersPage() {
 
       {/* Add/Edit Modal */}
       {modal.open && (
-        <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-4 pb-8 md:pb-4 bg-black/70 backdrop-blur-sm">
+        <Portal>
+          <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/80 backdrop-blur-sm">
           <div className="modal-glass rounded-2xl w-full max-w-md p-6 animate-slide-up">
             <h2 className="text-lg font-bold font-display mb-5">{modal.editing ? 'Edit Customer' : 'Add Customer'}</h2>
             <div className="space-y-4">
@@ -274,12 +276,14 @@ export default function CustomersPage() {
               <Button onClick={save} disabled={saving || !fName.trim()} className="flex-1 gradient-brand border-0 text-white">{saving ? 'Saving...' : 'Save'}</Button>
             </div>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
 
       {/* Delete confirm */}
       {deleteConfirm && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <Portal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="modal-glass rounded-2xl w-full max-w-sm p-6 text-center animate-slide-up">
             <div className="text-4xl mb-3">🗑️</div>
             <h3 className="text-lg font-bold mb-2">Delete Customer?</h3>
@@ -289,7 +293,8 @@ export default function CustomersPage() {
               <Button onClick={() => handleDelete(deleteConfirm)} disabled={saving} className="flex-1 bg-destructive text-white border-0">{saving ? 'Deleting...' : 'Delete'}</Button>
             </div>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
     </div>
   )

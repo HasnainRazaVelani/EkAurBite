@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { PageHeader, EmptyState, LoadingSpinner, SectionHeader } from '@/components/shared/Layout'
+import { Portal } from '@/components/shared/Portal'
 import { Currency } from '@/components/shared/Badges'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -248,7 +249,8 @@ export default function ProductsPage() {
 
       {/* ── Add/Edit Modal ─────────────────────────── */}
       {modal.open && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/80 backdrop-blur-sm">
+        <Portal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/80 backdrop-blur-sm">
           <div className="modal-glass rounded-2xl w-full max-w-lg max-h-[85dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden animate-slide-up">
             <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-3 shrink-0 border-b border-border/50">
               <h2 className="text-lg font-bold font-display">
@@ -366,12 +368,14 @@ export default function ProductsPage() {
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
 
       {/* Delete confirm */}
       {deleteConfirm && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <Portal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <div className="modal-glass rounded-2xl w-full max-w-sm p-6 text-center animate-slide-up">
             <div className="text-4xl mb-3">🗑️</div>
             <h3 className="text-lg font-bold mb-2">Delete Product?</h3>
@@ -383,7 +387,8 @@ export default function ProductsPage() {
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
     </div>
   )

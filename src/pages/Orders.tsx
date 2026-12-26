@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { PageHeader, EmptyState, LoadingSpinner } from '@/components/shared/Layout'
+import { Portal } from '@/components/shared/Portal'
 import { StatusBadge, PaymentBadge, ProfitDisplay, Currency } from '@/components/shared/Badges'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -212,7 +213,8 @@ export default function OrdersPage() {
 
       {/* Mark Paid Modal */}
       {statusModal && (
-        <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-4 pb-8 md:pb-4 bg-black/70 backdrop-blur-sm">
+        <Portal>
+          <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/80 backdrop-blur-sm">
           <div className="modal-glass rounded-2xl w-full max-w-sm p-6 animate-slide-up">
             <h3 className="text-lg font-bold mb-1">Mark as Paid</h3>
             <p className="text-muted-foreground text-sm mb-4">Order #{statusModal.order.order_number} · <Currency amount={statusModal.order.total_selling} /></p>
@@ -241,12 +243,14 @@ export default function OrdersPage() {
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
 
       {/* Delete confirm */}
       {deleteConfirm && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <Portal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="modal-glass rounded-2xl w-full max-w-sm p-6 text-center animate-slide-up">
             <div className="text-4xl mb-3">🗑️</div>
             <h3 className="text-lg font-bold mb-2">Delete Order?</h3>
@@ -258,7 +262,8 @@ export default function OrdersPage() {
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+        </Portal>
       )}
     </div>
   )
