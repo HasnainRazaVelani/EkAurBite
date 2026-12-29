@@ -173,6 +173,7 @@ export interface Expense {
 
 export interface StockItemWithStatus extends StockItem {
   status: 'good' | 'low' | 'out'
+  stock_percent?: number
   last_purchase?: StockPurchase
 }
 

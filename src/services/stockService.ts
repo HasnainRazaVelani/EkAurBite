@@ -22,27 +22,71 @@ export function convertUnit(qty: number, fromUnit: StockUnit, toUnit: StockUnit)
   return qty
 }
 
-// ─── Helper: compute status ───────────────────────────────────────────────────
-function getStockStatus(item: StockItem): 'good' | 'low' | 'out' {
+// ─── Helper: compute stock percentage & status ────────────────────────────────
+// Full/healthy >= 60% (green), 30–59% (yellow), < 30% (red)
+export function getStockPercent(currentQty: number, referenceQty?: number): number {
+  const qty = Number(currentQty) || 0
+  if (qty <= 0) return 0
+  const ref = referenceQty && referenceQty > 0 ? Math.max(qty, referenceQty) : qty
+  return Math.min(100, Math.round((qty / ref) * 100))
+}
+
+function getStockStatusFromPercent(percent: number): 'good' | 'low' | 'out' {
+  if (percent >= 60) return 'good'
+  if (percent >= 30) return 'low'
+  return 'out'
+}
+
+// Kept for backward compatibility if threshold mode is re-enabled later
+export function getStockStatusByThreshold(item: StockItem): 'good' | 'low' | 'out' {
   if (item.current_quantity <= 0) return 'out'
   if (item.current_quantity <= item.low_stock_threshold) return 'low'
   return 'good'
 }
 
-function withStatus(item: StockItem): StockItemWithStatus {
-  return { ...item, status: getStockStatus(item) }
+function withStatus(item: StockItem, lastPurchase?: StockPurchase): StockItemWithStatus {
+  const stock_percent = getStockPercent(
+    Number(item.current_quantity) || 0,
+    lastPurchase ? Number(lastPurchase.quantity_purchased) || 0 : undefined
+  )
+  return {
+    ...item,
+    stock_percent,
+    status: getStockStatusFromPercent(stock_percent),
+    last_purchase: lastPurchase,
+  }
 }
 
 // ─── STOCK ITEMS ─────────────────────────────────────────────────────────────
 
 export async function fetchStockItems(userId: string): Promise<StockItemWithStatus[]> {
-  const { data, error } = await supabase
-    .from('stock_items')
-    .select('*')
-    .eq('user_id', userId)
-    .order('name')
-  if (error) throw error
-  return (data ?? []).map(withStatus)
+  const [itemsRes, purchasesRes] = await Promise.all([
+    supabase
+      .from('stock_items')
+      .select('*')
+      .eq('user_id', userId)
+      .order('name'),
+    supabase
+      .from('stock_purchases')
+      .select('*')
+      .eq('user_id', userId)
+      .order('purchased_at', { ascending: false })
+      .order('created_at', { ascending: false }),
+  ])
+  if (itemsRes.error) throw itemsRes.error
+
+  const latestPurchaseByItem = new Map<string, StockPurchase>()
+  if (!purchasesRes.error && purchasesRes.data) {
+    for (const p of purchasesRes.data as StockPurchase[]) {
+      if (!latestPurchaseByItem.has(p.stock_item_id)) {
+        latestPurchaseByItem.set(p.stock_item_id, p)
+      }
+    }
+  }
+
+  return (itemsRes.data ?? []).map((item: StockItem) =>
+    withStatus(item, latestPurchaseByItem.get(item.id))
+  )
 }
 
 export async function createStockItem(

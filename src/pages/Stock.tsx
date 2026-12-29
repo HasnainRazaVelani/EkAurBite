@@ -16,6 +16,9 @@ import type { StockItemWithStatus, StockPurchase, StockUnit } from '@/lib/databa
 import { Plus, Package, Pencil, Trash2, ShoppingCart, ChevronDown, ChevronRight } from 'lucide-react'
 import { format } from 'date-fns'
 
+// Set to true anytime to bring back threshold UI (functionality is preserved, only hidden)
+const SHOW_THRESHOLD_UI = false
+
 const UNITS: StockUnit[] = ['gram', 'kg', 'piece', 'litre', 'ml']
 
 function unitLabel(unit: StockUnit, qty: number) {
@@ -143,11 +146,11 @@ export default function StockPage() {
 
       {/* Low stock alert */}
       {lowItems.length > 0 && (
-        <div className="rounded-xl p-4 bg-rose-500/10 border border-rose-500/30 flex items-center gap-3">
-          <span className="text-xl">⚠️</span>
-          <div>
-            <p className="text-rose-400 font-semibold text-sm">Low Stock Alert</p>
-            <p className="text-rose-300/80 text-xs">
+        <div className="rounded-xl p-4 bg-rose-50 border border-rose-200 flex items-start gap-3">
+          <span className="text-xl shrink-0">⚠️</span>
+          <div className="min-w-0">
+            <p className="text-rose-700 font-semibold text-sm">Low Stock Alert</p>
+            <p className="text-rose-600 text-xs mt-0.5">
               {lowItems.map(i => `${i.name} (${unitLabel(i.unit, i.current_quantity)})`).join(' · ')}
             </p>
           </div>
@@ -244,26 +247,37 @@ export default function StockPage() {
                 </div>
               </div>
 
-              {/* Threshold bar */}
+              {/* Stock level bar (60%+ green, 30–59% yellow, <30% red) */}
               <div className="px-4 pb-3">
-                <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                  <span>Stock Level</span>
-                  <span>Threshold: {unitLabel(item.unit, item.low_stock_threshold)}</span>
-                </div>
-                <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all ${
-                      item.status === 'out' ? 'bg-rose-500' :
-                      item.status === 'low' ? 'bg-amber-500' : 'bg-emerald-500'
-                    }`}
-                    style={{
-                      width: `${Math.min(100, item.low_stock_threshold > 0
-                        ? (item.current_quantity / (item.low_stock_threshold * 2)) * 100
-                        : 100
-                      )}%`
-                    }}
-                  />
-                </div>
+                {(() => {
+                  const pct = item.stock_percent ?? (item.current_quantity > 0 ? 100 : 0)
+                  const barColor =
+                    pct >= 60 ? 'bg-emerald-500' :
+                    pct >= 30 ? 'bg-amber-400' :
+                    'bg-rose-500'
+                  const pctColor =
+                    pct >= 60 ? 'text-emerald-600' :
+                    pct >= 30 ? 'text-amber-600' :
+                    'text-rose-600'
+                  return (
+                    <>
+                      <div className="flex items-center justify-between text-xs mb-1.5">
+                        <span className="text-gray-500 font-medium">Stock Level</span>
+                        <span className={`font-semibold ${pctColor}`}>
+                          {SHOW_THRESHOLD_UI
+                            ? `Threshold: ${unitLabel(item.unit, item.low_stock_threshold)}`
+                            : `${pct}% available`}
+                        </span>
+                      </div>
+                      <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </>
+                  )
+                })()}
               </div>
 
               {/* Purchase history */}
@@ -324,12 +338,14 @@ export default function StockPage() {
                     className="mt-1 bg-secondary/50" />
                 </div>
               </div>
-              <div>
-                <Label className="text-muted-foreground text-sm">Low Stock Alert At</Label>
-                <Input type="number" value={formThreshold} onChange={e => setFormThreshold(e.target.value)}
-                  className="mt-1 bg-secondary/50"
-                  placeholder={`e.g. 100 ${formUnit === 'piece' ? 'pcs' : formUnit}`} />
-              </div>
+              {SHOW_THRESHOLD_UI && (
+                <div>
+                  <Label className="text-muted-foreground text-sm">Low Stock Alert At</Label>
+                  <Input type="number" value={formThreshold} onChange={e => setFormThreshold(e.target.value)}
+                    className="mt-1 bg-secondary/50"
+                    placeholder={`e.g. 100 ${formUnit === 'piece' ? 'pcs' : formUnit}`} />
+                </div>
+              )}
             </div>
             <div className="flex gap-3 mt-6">
               <Button variant="outline" onClick={() => setItemModal({ open: false })} className="flex-1">Cancel</Button>
