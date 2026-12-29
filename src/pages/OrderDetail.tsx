@@ -5,7 +5,7 @@ import { PageHeader, LoadingSpinner } from '@/components/shared/Layout'
 import { Portal } from '@/components/shared/Portal'
 import { StatusBadge, PaymentBadge, Currency } from '@/components/shared/Badges'
 import { Button } from '@/components/ui/button'
-import { fetchOrder, updateOrderStatus, updateOrder } from '@/services/orderService'
+import { fetchOrder, updateOrderStatus, getDisplayItemNotes } from '@/services/orderService'
 import type { OrderWithDetails, PaymentMethod, OrderStatus } from '@/lib/database.types'
 import { format } from 'date-fns'
 import { Printer, Truck, CheckCircle, Clock, Trash2, Pencil, Phone, MapPin } from 'lucide-react'
@@ -123,7 +123,9 @@ export default function OrderDetailPage() {
               <tr key={item.id} className={i < order.items.length - 1 ? 'border-b border-border/50' : ''}>
                 <td className="p-4">
                   <p className="text-foreground font-medium">{item.product_name}</p>
-                  {item.notes && <p className="text-muted-foreground text-xs">{item.notes}</p>}
+                  {getDisplayItemNotes(item.notes) && (
+                    <p className="text-muted-foreground text-xs">{getDisplayItemNotes(item.notes)}</p>
+                  )}
                 </td>
                 <td className="p-4 text-center text-muted-foreground">{item.quantity}</td>
                 <td className="p-4 text-right text-muted-foreground">₹{item.selling_price}</td>

@@ -7,6 +7,56 @@ import type {
 
 // ─── STOCK DEDUCTION HELPERS ──────────────────────────────────────────────────
 
+export interface CustomStockUsage {
+  stock_item_id: string
+  quantity_used: number
+  unit: StockUnit
+}
+
+const CUSTOM_STOCK_MARKER = '\n__EAB_STOCK__:'
+
+export function encodeCustomStockMeta(
+  userNotes: string | undefined,
+  stockUsage?: CustomStockUsage[]
+): string | undefined {
+  const cleanNote = (userNotes ?? '').split(CUSTOM_STOCK_MARKER)[0].trim()
+  const validUsage = (stockUsage ?? []).filter(
+    u => u.stock_item_id && Number(u.quantity_used) > 0
+  )
+  if (validUsage.length === 0) {
+    return cleanNote || undefined
+  }
+  const encoded = `${CUSTOM_STOCK_MARKER}${JSON.stringify(validUsage)}`
+  return cleanNote ? `${cleanNote}${encoded}` : encoded
+}
+
+export function decodeCustomStockMeta(rawNotes?: string | null): {
+  notes: string | null
+  stockUsage: CustomStockUsage[]
+} {
+  if (!rawNotes) return { notes: null, stockUsage: [] }
+  const idx = rawNotes.indexOf(CUSTOM_STOCK_MARKER)
+  if (idx === -1) return { notes: rawNotes, stockUsage: [] }
+  const notePart = rawNotes.slice(0, idx).trim()
+  const jsonPart = rawNotes.slice(idx + CUSTOM_STOCK_MARKER.length).trim()
+  let stockUsage: CustomStockUsage[] = []
+  try {
+    const parsed = JSON.parse(jsonPart)
+    if (Array.isArray(parsed)) {
+      stockUsage = parsed.filter(
+        u => u && typeof u.stock_item_id === 'string' && Number(u.quantity_used) > 0
+      )
+    }
+  } catch {
+    // Ignore malformed metadata
+  }
+  return { notes: notePart || null, stockUsage }
+}
+
+export function getDisplayItemNotes(rawNotes?: string | null): string | null {
+  return decodeCustomStockMeta(rawNotes).notes
+}
+
 function isOrderCompleted(o: {
   status: OrderStatus
   delivered_at?: string | null
@@ -29,51 +79,99 @@ interface IngredientWithStockRow {
 }
 
 async function applyOrderStockDelta(
-  items: { product_id?: string | null; quantity: number }[],
+  items: { product_id?: string | null; quantity: number; notes?: string | null }[],
   direction: 'deduct' | 'restore'
 ): Promise<void> {
-  const validItems = items.filter(i => i.product_id && Number(i.quantity) > 0)
-  if (validItems.length === 0) return
+  const activeItems = items.filter(i => Number(i.quantity) > 0)
+  if (activeItems.length === 0) return
 
-  const productIds = [...new Set(validItems.map(i => i.product_id as string))]
-  const { data: ingredients, error: ingError } = await supabase
-    .from('product_ingredients')
-    .select('product_id, stock_item_id, quantity_used, unit, stock_items (id, name, unit, current_quantity)')
-    .in('product_id', productIds)
+  // Collect regular product IDs AND custom item stock usages (stored in notes)
+  const productIds = [...new Set(activeItems.filter(i => i.product_id).map(i => i.product_id as string))]
+  const customUsagesByItem = activeItems.map(item => ({
+    orderQty: Number(item.quantity) || 0,
+    usage: !item.product_id ? decodeCustomStockMeta(item.notes).stockUsage : [],
+  }))
+  const customStockIds = [
+    ...new Set(customUsagesByItem.flatMap(entry => entry.usage.map(u => u.stock_item_id))),
+  ]
 
-  if (ingError) throw ingError
-  if (!ingredients || ingredients.length === 0) return
+  if (productIds.length === 0 && customStockIds.length === 0) return
 
-  // Group ingredients by product_id
+  // Fetch recipe ingredients for regular products & stock rows for custom items in parallel
+  const [ingRes, customStockRes] = await Promise.all([
+    productIds.length > 0
+      ? supabase
+          .from('product_ingredients')
+          .select('product_id, stock_item_id, quantity_used, unit, stock_items (id, name, unit, current_quantity)')
+          .in('product_id', productIds)
+      : Promise.resolve({ data: [], error: null }),
+    customStockIds.length > 0
+      ? supabase
+          .from('stock_items')
+          .select('id, name, unit, current_quantity')
+          .in('id', customStockIds)
+      : Promise.resolve({ data: [], error: null }),
+  ])
+
+  if (ingRes.error) throw ingRes.error
+  if (customStockRes.error) throw customStockRes.error
+
+  // Group recipe ingredients by product_id
   const ingByProduct = new Map<string, IngredientWithStockRow[]>()
-  for (const row of ingredients as unknown as IngredientWithStockRow[]) {
+  for (const row of (ingRes.data ?? []) as unknown as IngredientWithStockRow[]) {
     if (!row.stock_items) continue
     const list = ingByProduct.get(row.product_id) ?? []
     list.push(row)
     ingByProduct.set(row.product_id, list)
   }
 
+  // Index stock items for custom usages
+  const stockById = new Map<string, { id: string; name: string; unit: StockUnit; current_quantity: number }>()
+  for (const s of (customStockRes.data ?? []) as { id: string; name: string; unit: StockUnit; current_quantity: number }[]) {
+    stockById.set(s.id, s)
+  }
+
   // Aggregate total delta per stock_item_id so each item gets ONE clean update
   const deltas = new Map<string, { currentQty: number; delta: number }>()
-  for (const item of validItems) {
-    const productIngs = ingByProduct.get(item.product_id as string)
+  const addDelta = (
+    stockItem: { id: string; unit: StockUnit; current_quantity: number },
+    rawUsed: number,
+    fromUnit: StockUnit
+  ) => {
+    const usedInStockUnit = convertUnit(rawUsed, fromUnit, stockItem.unit)
+    if (usedInStockUnit <= 0) return
+    const existing = deltas.get(stockItem.id)
+    if (existing) {
+      existing.delta += usedInStockUnit
+    } else {
+      deltas.set(stockItem.id, {
+        currentQty: Number(stockItem.current_quantity) || 0,
+        delta: usedInStockUnit,
+      })
+    }
+  }
+
+  // 1) Regular saved products (via recipe)
+  for (const item of activeItems) {
+    if (!item.product_id) continue
+    const productIngs = ingByProduct.get(item.product_id)
     if (!productIngs) continue
     const orderQty = Number(item.quantity) || 0
     for (const ing of productIngs) {
-      const stockItem = ing.stock_items!
-      const rawUsed = (Number(ing.quantity_used) || 0) * orderQty
-      const usedInStockUnit = convertUnit(rawUsed, ing.unit, stockItem.unit)
-      const existing = deltas.get(stockItem.id)
-      if (existing) {
-        existing.delta += usedInStockUnit
-      } else {
-        deltas.set(stockItem.id, {
-          currentQty: Number(stockItem.current_quantity) || 0,
-          delta: usedInStockUnit,
-        })
-      }
+      addDelta(ing.stock_items!, (Number(ing.quantity_used) || 0) * orderQty, ing.unit)
     }
   }
+
+  // 2) Custom items (via stock selections encoded in item.notes)
+  for (const { orderQty, usage } of customUsagesByItem) {
+    for (const u of usage) {
+      const stockItem = stockById.get(u.stock_item_id)
+      if (!stockItem) continue
+      addDelta(stockItem, (Number(u.quantity_used) || 0) * orderQty, u.unit)
+    }
+  }
+
+  if (deltas.size === 0) return
 
   const sign = direction === 'deduct' ? -1 : 1
   const updates = [...deltas.entries()].map(async ([stockItemId, { currentQty, delta }]) => {
@@ -219,7 +317,7 @@ export async function updateOrderStatus(
 ): Promise<void> {
   const { data: existing, error: fetchError } = await supabase
     .from('orders')
-    .select('id, status, delivered_at, paid_at, order_items (product_id, quantity)')
+    .select('id, status, delivered_at, paid_at, order_items (product_id, quantity, notes)')
     .eq('id', id)
     .single()
   if (fetchError) throw fetchError
@@ -244,7 +342,7 @@ export async function updateOrderStatus(
   const { error } = await supabase.from('orders').update(update).eq('id', id)
   if (error) throw error
 
-  const orderItems = (existing.order_items ?? []) as { product_id: string | null; quantity: number }[]
+  const orderItems = (existing.order_items ?? []) as { product_id: string | null; quantity: number; notes?: string | null }[]
   if (!wasCompleted && willBeCompleted) {
     await applyOrderStockDelta(orderItems, 'deduct')
   } else if (wasCompleted && !willBeCompleted) {
@@ -262,7 +360,7 @@ export async function updateOrder(
   if (payload.status !== undefined) {
     const { data: existing, error: fetchError } = await supabase
       .from('orders')
-      .select('id, status, delivered_at, paid_at, order_items (product_id, quantity)')
+      .select('id, status, delivered_at, paid_at, order_items (product_id, quantity, notes)')
       .eq('id', id)
       .single()
     if (fetchError) throw fetchError
@@ -273,7 +371,7 @@ export async function updateOrder(
     const { error } = await supabase.from('orders').update(payload).eq('id', id)
     if (error) throw error
 
-    const orderItems = (existing.order_items ?? []) as { product_id: string | null; quantity: number }[]
+    const orderItems = (existing.order_items ?? []) as { product_id: string | null; quantity: number; notes?: string | null }[]
     if (!wasCompleted && willBeCompleted) {
       await applyOrderStockDelta(orderItems, 'deduct')
     } else if (wasCompleted && !willBeCompleted) {
@@ -289,13 +387,13 @@ export async function updateOrder(
 export async function deleteOrder(id: string): Promise<void> {
   const { data: existing, error: fetchError } = await supabase
     .from('orders')
-    .select('id, status, delivered_at, paid_at, order_items (product_id, quantity)')
+    .select('id, status, delivered_at, paid_at, order_items (product_id, quantity, notes)')
     .eq('id', id)
     .single()
   if (fetchError) throw fetchError
 
   const wasCompleted = isOrderCompleted(existing as Order)
-  const orderItems = (existing.order_items ?? []) as { product_id: string | null; quantity: number }[]
+  const orderItems = (existing.order_items ?? []) as { product_id: string | null; quantity: number; notes?: string | null }[]
 
   const { error } = await supabase.from('orders').delete().eq('id', id)
   if (error) throw error

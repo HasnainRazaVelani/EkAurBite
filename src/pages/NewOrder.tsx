@@ -7,12 +7,23 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { fetchProducts } from '@/services/productService'
+import { fetchStockItems, convertUnit } from '@/services/stockService'
 import { searchCustomers, createCustomer } from '@/services/customerService'
-import { createOrder } from '@/services/orderService'
+import { createOrder, encodeCustomStockMeta, type CustomStockUsage } from '@/services/orderService'
 import type {
-  ProductWithIngredients, Customer, OrderStatus, PaymentMethod
+  ProductWithIngredients, StockItemWithStatus, StockUnit, Customer, OrderStatus, PaymentMethod
 } from '@/lib/database.types'
-import { Search, Plus, Trash2, User, Package } from 'lucide-react'
+import { Search, Plus, Trash2, User, Package, Layers } from 'lucide-react'
+
+const UNITS: StockUnit[] = ['gram', 'kg', 'piece', 'litre', 'ml']
+
+function formatStockQty(unit: StockUnit, qty: number) {
+  if (unit === 'gram') return `${qty}g`
+  if (unit === 'kg') return `${qty}kg`
+  if (unit === 'ml') return `${qty}ml`
+  if (unit === 'litre') return `${qty}L`
+  return `${qty} pcs`
+}
 
 interface OrderItemDraft {
   product_id?: string
@@ -21,6 +32,8 @@ interface OrderItemDraft {
   cost_price: number
   selling_price: number
   notes: string
+  custom_ingredients?: CustomStockUsage[]
+  auto_cost?: boolean
 }
 
 interface OrderExtraDraft {
@@ -35,6 +48,7 @@ export default function NewOrderPage() {
   const [params] = useSearchParams()
 
   const [products, setProducts] = useState<ProductWithIngredients[]>([])
+  const [stockItems, setStockItems] = useState<StockItemWithStatus[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
@@ -63,8 +77,12 @@ export default function NewOrderPage() {
     if (!user) return
     setLoading(true)
     try {
-      const prods = await fetchProducts(user.id)
+      const [prods, stock] = await Promise.all([
+        fetchProducts(user.id),
+        fetchStockItems(user.id),
+      ])
       setProducts(prods)
+      setStockItems(stock)
       // Pre-select if came from product page
       const preselect = params.get('product')
       if (preselect) {
@@ -118,10 +136,78 @@ export default function NewOrderPage() {
   }
 
   const updateItem = (idx: number, field: keyof OrderItemDraft, value: string | number) => {
-    setItems(prev => prev.map((item, i) => i === idx ? { ...item, [field]: value } : item))
+    setItems(prev => prev.map((item, i) => {
+      if (i !== idx) return item
+      if (field === 'cost_price') return { ...item, cost_price: Number(value) || 0, auto_cost: false }
+      return { ...item, [field]: value }
+    }))
   }
 
   const removeItem = (idx: number) => setItems(prev => prev.filter((_, i) => i !== idx))
+
+  // Custom item stock ingredient helpers
+  const calcCustomIngredientsCost = (ings: CustomStockUsage[]): number => {
+    const raw = ings.reduce((sum, ing) => {
+      if (!ing.stock_item_id || ing.quantity_used <= 0) return sum
+      const stock = stockItems.find(s => s.id === ing.stock_item_id)
+      if (!stock?.last_purchase?.cost_per_unit) return sum
+      const qtyInStockUnit = convertUnit(ing.quantity_used, ing.unit, stock.unit)
+      return sum + qtyInStockUnit * Number(stock.last_purchase.cost_per_unit)
+    }, 0)
+    return Math.round(raw * 100) / 100
+  }
+
+  const addCustomIngredient = (itemIdx: number) => {
+    setItems(prev => prev.map((item, i) => {
+      if (i !== itemIdx) return item
+      const next = [...(item.custom_ingredients ?? []), { stock_item_id: '', quantity_used: 0, unit: 'gram' as StockUnit }]
+      return { ...item, custom_ingredients: next }
+    }))
+  }
+
+  const updateCustomIngredient = (
+    itemIdx: number,
+    ingIdx: number,
+    field: keyof CustomStockUsage,
+    value: string | number
+  ) => {
+    setItems(prev => prev.map((item, i) => {
+      if (i !== itemIdx) return item
+      const nextIngs = (item.custom_ingredients ?? []).map((ing, j) => {
+        if (j !== ingIdx) return ing
+        if (field === 'stock_item_id') {
+          const picked = stockItems.find(s => s.id === value)
+          return {
+            ...ing,
+            stock_item_id: String(value),
+            unit: picked ? picked.unit : ing.unit,
+          }
+        }
+        return { ...ing, [field]: value }
+      })
+      const cost = calcCustomIngredientsCost(nextIngs)
+      return {
+        ...item,
+        custom_ingredients: nextIngs,
+        cost_price: cost > 0 ? cost : item.cost_price,
+        auto_cost: cost > 0,
+      }
+    }))
+  }
+
+  const removeCustomIngredient = (itemIdx: number, ingIdx: number) => {
+    setItems(prev => prev.map((item, i) => {
+      if (i !== itemIdx) return item
+      const nextIngs = (item.custom_ingredients ?? []).filter((_, j) => j !== ingIdx)
+      const cost = calcCustomIngredientsCost(nextIngs)
+      return {
+        ...item,
+        custom_ingredients: nextIngs,
+        cost_price: nextIngs.length === 0 ? (item.auto_cost ? 0 : item.cost_price) : cost,
+        auto_cost: nextIngs.length > 0 && cost > 0,
+      }
+    }))
+  }
 
   const addExtra = () => setExtras(prev => [...prev, { description: '', amount: 0, type: 'cost' }])
   const updateExtra = (idx: number, field: keyof OrderExtraDraft, value: string | number) => {
@@ -170,7 +256,9 @@ export default function NewOrderPage() {
           quantity: i.quantity,
           cost_price: i.cost_price,
           selling_price: i.selling_price,
-          notes: i.notes || undefined,
+          notes: !i.product_id
+            ? encodeCustomStockMeta(i.notes, i.custom_ingredients)
+            : (i.notes || undefined),
         })),
         extras: extras.filter(e => e.description && e.amount > 0),
       })
@@ -413,7 +501,9 @@ export default function NewOrderPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-gray-500 mb-1">Cost (₹)</label>
+                      <label className="block text-[11px] font-medium text-gray-500 mb-1">
+                        Cost (₹) {item.auto_cost && <span className="text-purple-600">· auto</span>}
+                      </label>
                       <Input
                         type="number"
                         min="0"
@@ -433,6 +523,102 @@ export default function NewOrderPage() {
                       />
                     </div>
                   </div>
+
+                  {/* Custom item: Optional Stock Ingredients picker */}
+                  {!item.product_id && (
+                    <div className="rounded-lg bg-white border border-purple-100 p-2.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-purple-700">
+                          <Layers size={12} />
+                          Stock ingredients <span className="text-gray-400 font-normal">(per 1 qty)</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => addCustomIngredient(idx)}
+                          className="text-[11px] font-semibold text-purple-700 hover:underline"
+                        >
+                          + Pick from Stock
+                        </button>
+                      </div>
+
+                      {(item.custom_ingredients ?? []).length > 0 && (
+                        <div className="space-y-2">
+                          {(item.custom_ingredients ?? []).map((ing, ingIdx) => {
+                            const selectedStock = stockItems.find(s => s.id === ing.stock_item_id)
+                            const estLineCost =
+                              selectedStock?.last_purchase?.cost_per_unit && ing.quantity_used > 0
+                                ? Math.round(
+                                    convertUnit(ing.quantity_used, ing.unit, selectedStock.unit) *
+                                      Number(selectedStock.last_purchase.cost_per_unit) *
+                                      100
+                                  ) / 100
+                                : null
+                            return (
+                              <div
+                                key={ingIdx}
+                                className="rounded-lg bg-purple-50/40 border border-purple-100 p-2 space-y-1.5"
+                              >
+                                <div className="flex items-center gap-1.5">
+                                  <select
+                                    value={ing.stock_item_id}
+                                    onChange={e => updateCustomIngredient(idx, ingIdx, 'stock_item_id', e.target.value)}
+                                    className="flex-1 min-w-0 h-9 rounded-lg border border-gray-200 bg-white px-2 text-xs text-gray-900 focus:outline-none focus:border-purple-500"
+                                  >
+                                    <option value="">Select stock item...</option>
+                                    {stockItems.map(s => (
+                                      <option key={s.id} value={s.id}>
+                                        {s.name} ({formatStockQty(s.unit, s.current_quantity)} left)
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeCustomIngredient(idx, ingIdx)}
+                                    aria-label="Remove stock ingredient"
+                                    className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-500 hover:bg-rose-50 shrink-0 text-lg leading-none"
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+
+                                <div className="flex items-center gap-1.5">
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    placeholder="Qty"
+                                    value={ing.quantity_used || ''}
+                                    onChange={e =>
+                                      updateCustomIngredient(
+                                        idx,
+                                        ingIdx,
+                                        'quantity_used',
+                                        parseFloat(e.target.value) || 0
+                                      )
+                                    }
+                                    className="flex-1 min-w-0 h-8 rounded-lg border-gray-200 bg-white text-xs text-gray-900 px-2"
+                                  />
+                                  <select
+                                    value={ing.unit}
+                                    onChange={e => updateCustomIngredient(idx, ingIdx, 'unit', e.target.value)}
+                                    className="flex-1 min-w-0 h-8 rounded-lg border border-gray-200 bg-white px-2 text-xs text-gray-900 focus:outline-none focus:border-purple-500"
+                                  >
+                                    {UNITS.map(u => (
+                                      <option key={u} value={u}>{u}</option>
+                                    ))}
+                                  </select>
+                                  {estLineCost !== null && (
+                                    <span className="text-[11px] font-semibold text-purple-700 whitespace-nowrap shrink-0 px-1">
+                                      ₹{estLineCost}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Bottom row: Line total & Profit pill */}
                   <div className="flex items-center justify-between pt-2 border-t border-gray-200/80 text-xs">
