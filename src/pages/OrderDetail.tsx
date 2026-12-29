@@ -29,23 +29,31 @@ export default function OrderDetailPage() {
 
   const advance = async () => {
     if (!order) return
-    setSaving(true)
     if (order.status === 'pending') {
-      await updateOrderStatus(order.id, 'delivered')
-      setOrder(prev => prev ? { ...prev, status: 'delivered' } : prev)
+      setSaving(true)
+      try {
+        await updateOrderStatus(order.id, 'delivered')
+        const refreshed = await fetchOrder(order.id)
+        if (refreshed) setOrder(refreshed)
+      } finally {
+        setSaving(false)
+      }
     } else if (order.status === 'delivered') {
       setPayModal(true)
     }
-    setSaving(false)
   }
 
   const confirmPay = async () => {
     if (!order) return
     setSaving(true)
-    await updateOrderStatus(order.id, 'paid', payMethod)
-    setOrder(prev => prev ? { ...prev, status: 'paid', payment_method: payMethod } : prev)
-    setPayModal(false)
-    setSaving(false)
+    try {
+      await updateOrderStatus(order.id, 'paid', payMethod)
+      const refreshed = await fetchOrder(order.id)
+      if (refreshed) setOrder(refreshed)
+      setPayModal(false)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handlePrint = () => {

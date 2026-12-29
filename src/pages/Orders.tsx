@@ -52,9 +52,12 @@ export default function OrdersPage() {
   const advanceStatus = async (order: OrderWithDetails) => {
     if (order.status === 'pending') {
       setSaving(true)
-      await updateOrderStatus(order.id, 'delivered')
-      setSaving(false)
-      await load()
+      try {
+        await updateOrderStatus(order.id, 'delivered')
+        await load()
+      } finally {
+        setSaving(false)
+      }
     } else if (order.status === 'delivered') {
       setStatusModal({ order })
     }
@@ -63,18 +66,24 @@ export default function OrdersPage() {
   const markPaid = async () => {
     if (!statusModal) return
     setSaving(true)
-    await updateOrderStatus(statusModal.order.id, 'paid', payMethod)
-    setStatusModal(null)
-    setSaving(false)
-    await load()
+    try {
+      await updateOrderStatus(statusModal.order.id, 'paid', payMethod)
+      setStatusModal(null)
+      await load()
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleDelete = async (id: string) => {
     setSaving(true)
-    await deleteOrder(id)
-    setDeleteConfirm(null)
-    setSaving(false)
-    await load()
+    try {
+      await deleteOrder(id)
+      setDeleteConfirm(null)
+      await load()
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -254,7 +263,9 @@ export default function OrdersPage() {
           <div className="modal-glass rounded-2xl w-full max-w-sm p-6 text-center animate-slide-up">
             <div className="text-4xl mb-3">🗑️</div>
             <h3 className="text-lg font-bold mb-2">Delete Order?</h3>
-            <p className="text-muted-foreground text-sm mb-6">This cannot be undone.</p>
+            <p className="text-muted-foreground text-sm mb-6">
+              This cannot be undone. If this order was delivered or paid, its recipe ingredients will be restored to stock.
+            </p>
             <div className="flex gap-3">
               <Button variant="outline" onClick={() => setDeleteConfirm(null)} className="flex-1">Cancel</Button>
               <Button onClick={() => handleDelete(deleteConfirm)} disabled={saving} className="flex-1 bg-destructive text-white border-0">

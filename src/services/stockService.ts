@@ -4,6 +4,24 @@ import type {
   StockUnit
 } from '@/lib/database.types'
 
+// ─── Helper: unit conversion & rounding ───────────────────────────────────────
+export function roundQty(qty: number): number {
+  return Math.round(qty * 1000) / 1000
+}
+
+export function convertUnit(qty: number, fromUnit: StockUnit, toUnit: StockUnit): number {
+  if (!qty || fromUnit === toUnit) return qty
+  // Weight
+  if (fromUnit === 'gram' && toUnit === 'kg') return qty / 1000
+  if (fromUnit === 'kg' && toUnit === 'gram') return qty * 1000
+  // Volume
+  if (fromUnit === 'ml' && toUnit === 'litre') return qty / 1000
+  if (fromUnit === 'litre' && toUnit === 'ml') return qty * 1000
+  // Fallback for mismatched unit families
+  console.warn(`Incompatible stock unit conversion: ${fromUnit} -> ${toUnit}`)
+  return qty
+}
+
 // ─── Helper: compute status ───────────────────────────────────────────────────
 function getStockStatus(item: StockItem): 'good' | 'low' | 'out' {
   if (item.current_quantity <= 0) return 'out'

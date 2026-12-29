@@ -1,31 +1,57 @@
 import { supabase } from '@/lib/supabase'
+import { convertUnit } from '@/services/stockService'
 import type { Product, ProductIngredient, ProductWithIngredients, StockItem } from '@/lib/database.types'
 
 // ─── PRODUCTS ─────────────────────────────────────────────────────────────────
 
 export async function fetchProducts(userId: string): Promise<ProductWithIngredients[]> {
-  const { data: products, error } = await supabase
-    .from('products')
-    .select(`
-      *,
-      product_ingredients (
+  const [productsRes, purchasesRes] = await Promise.all([
+    supabase
+      .from('products')
+      .select(`
         *,
-        stock_items (*)
-      )
-    `)
-    .eq('user_id', userId)
-    .order('name')
-  if (error) throw error
+        product_ingredients (
+          *,
+          stock_items (*)
+        )
+      `)
+      .eq('user_id', userId)
+      .order('name'),
+    supabase
+      .from('stock_purchases')
+      .select('stock_item_id, cost_per_unit, purchased_at, created_at')
+      .eq('user_id', userId)
+      .order('purchased_at', { ascending: false })
+      .order('created_at', { ascending: false }),
+  ])
 
-  return (products ?? []).map(p => {
+  if (productsRes.error) throw productsRes.error
+
+  // Map stock_item_id -> latest cost_per_unit (in stock_item's unit)
+  const latestCostMap = new Map<string, number>()
+  if (!purchasesRes.error && purchasesRes.data) {
+    for (const row of purchasesRes.data) {
+      if (!latestCostMap.has(row.stock_item_id)) {
+        latestCostMap.set(row.stock_item_id, Number(row.cost_per_unit) || 0)
+      }
+    }
+  }
+
+  return (productsRes.data ?? []).map(p => {
     const ingredients = (p.product_ingredients ?? []).map((ing: ProductIngredient & { stock_items: StockItem }) => ({
       ...ing,
       stock_item: ing.stock_items,
     }))
 
-    // Estimate cost from latest purchase price (cost_per_unit stored via stock_purchases)
-    // This is approximate — real cost calc needs last purchase price
-    const estimated_cost = 0 // Will be enriched when we have purchase data
+    // Calculate recipe cost from latest stock purchase price (converting units cleanly)
+    const rawCost = ingredients.reduce((sum: number, ing: ProductIngredient & { stock_item: StockItem }) => {
+      if (!ing.stock_item) return sum
+      const unitCost = latestCostMap.get(ing.stock_item_id) ?? 0
+      if (!unitCost) return sum
+      const qtyInStockUnit = convertUnit(Number(ing.quantity_used) || 0, ing.unit, ing.stock_item.unit)
+      return sum + qtyInStockUnit * unitCost
+    }, 0)
+    const estimated_cost = Math.round(rawCost * 100) / 100
 
     return {
       ...p,
