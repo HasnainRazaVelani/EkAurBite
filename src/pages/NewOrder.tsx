@@ -184,56 +184,108 @@ export default function NewOrderPage() {
   )
 
   return (
-    <div className="animate-fade-in space-y-5">
-      <PageHeader title="New Order" back={() => navigate('/orders')} />
+    <div className="animate-fade-in space-y-4 sm:space-y-5 pb-4">
+      <PageHeader title="New Order" subtitle="Create an order and calculate profit" back={() => navigate('/orders')} />
 
       {/* ── CUSTOMER ─────────────────────────────── */}
-      <div className="glass rounded-2xl p-5 border border-border">
-        <h2 className="font-semibold text-sm text-foreground mb-3 flex items-center gap-2">
-          <User size={16} className="text-primary" /> Customer (optional)
-        </h2>
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm space-y-3.5">
+        <div className="flex items-center gap-2">
+          <span className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+            <User size={15} />
+          </span>
+          <h2 className="font-semibold text-sm text-gray-900">Customer <span className="text-gray-400 font-normal">(optional)</span></h2>
+        </div>
 
         {selectedCustomer ? (
-          <div className="flex items-center justify-between bg-primary/10 rounded-xl p-3">
-            <div>
-              <p className="text-foreground font-medium text-sm">{selectedCustomer.name}</p>
-              <p className="text-muted-foreground text-xs">{selectedCustomer.phone} · {selectedCustomer.address}</p>
+          <div className="flex items-center justify-between gap-3 bg-purple-50/80 border border-purple-200 rounded-xl p-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg gradient-brand text-white font-bold text-sm flex items-center justify-center shrink-0">
+                {selectedCustomer.name.charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="text-gray-900 font-semibold text-sm truncate">{selectedCustomer.name}</p>
+                <p className="text-gray-500 text-xs truncate">
+                  {[selectedCustomer.phone, selectedCustomer.address].filter(Boolean).join(' · ') || 'Saved customer'}
+                </p>
+              </div>
             </div>
-            <button onClick={clearCustomer} className="text-muted-foreground hover:text-rose-400 text-lg">×</button>
+            <button
+              type="button"
+              onClick={clearCustomer}
+              aria-label="Clear customer"
+              className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:text-rose-500 hover:bg-rose-50 text-lg shrink-0"
+            >
+              ×
+            </button>
           </div>
         ) : (
           <div className="space-y-3">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={14} />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
               <Input
-                placeholder="Search existing customer by name or phone..."
+                placeholder="Search saved customer..."
                 value={customerSearch}
                 onChange={e => setCustomerSearch(e.target.value)}
-                className="pl-9 bg-secondary/50 text-sm"
+                className="pl-10 h-10 rounded-xl border-gray-200 bg-gray-50/80 focus:bg-white text-sm text-gray-900"
               />
               {customerSuggestions.length > 0 && (
-                <div className="absolute top-full left-0 right-0 mt-1 glass border border-border rounded-xl overflow-hidden z-10 shadow-xl">
+                <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-gray-200 rounded-xl overflow-hidden z-20 shadow-xl divide-y divide-gray-100">
                   {customerSuggestions.map(c => (
                     <button
+                      type="button"
                       key={c.id}
                       onClick={() => selectCustomer(c)}
-                      className="w-full text-left px-4 py-2.5 hover:bg-primary/10 transition-colors border-b border-border last:border-0"
+                      className="w-full text-left px-4 py-2.5 hover:bg-purple-50 transition-colors"
                     >
-                      <p className="text-foreground text-sm font-medium">{c.name}</p>
-                      <p className="text-muted-foreground text-xs">{c.phone} · {c.address}</p>
+                      <p className="text-gray-900 text-sm font-medium">{c.name}</p>
+                      <p className="text-gray-500 text-xs truncate">
+                        {[c.phone, c.address].filter(Boolean).join(' · ')}
+                      </p>
                     </button>
                   ))}
                 </div>
               )}
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-              <Input placeholder="Name" value={customerName} onChange={e => setCustomerName(e.target.value)} className="bg-secondary/50 text-sm" />
-              <Input placeholder="Phone" value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} className="bg-secondary/50 text-sm" />
-              <Input placeholder="Address" value={customerAddress} onChange={e => setCustomerAddress(e.target.value)} className="bg-secondary/50 text-sm" />
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <Label className="text-[11px] font-medium text-gray-500 mb-1 block">Name</Label>
+                <Input
+                  placeholder="Customer name"
+                  value={customerName}
+                  onChange={e => setCustomerName(e.target.value)}
+                  className="h-10 rounded-xl border-gray-200 bg-gray-50/80 focus:bg-white text-sm text-gray-900"
+                />
+              </div>
+              <div>
+                <Label className="text-[11px] font-medium text-gray-500 mb-1 block">Phone</Label>
+                <Input
+                  type="tel"
+                  placeholder="Phone number"
+                  value={customerPhone}
+                  onChange={e => setCustomerPhone(e.target.value)}
+                  className="h-10 rounded-xl border-gray-200 bg-gray-50/80 focus:bg-white text-sm text-gray-900"
+                />
+              </div>
+              <div>
+                <Label className="text-[11px] font-medium text-gray-500 mb-1 block">Address</Label>
+                <Input
+                  placeholder="Delivery address"
+                  value={customerAddress}
+                  onChange={e => setCustomerAddress(e.target.value)}
+                  className="h-10 rounded-xl border-gray-200 bg-gray-50/80 focus:bg-white text-sm text-gray-900"
+                />
+              </div>
             </div>
+
             {customerName && !selectedCustomer && (
-              <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-                <input type="checkbox" checked={saveNewCustomer} onChange={e => setSaveNewCustomer(e.target.checked)} className="accent-purple-500" />
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-gray-600 cursor-pointer pt-0.5">
+                <input
+                  type="checkbox"
+                  checked={saveNewCustomer}
+                  onChange={e => setSaveNewCustomer(e.target.checked)}
+                  className="w-4 h-4 rounded accent-purple-600"
+                />
                 Save to customer directory
               </label>
             )}
@@ -242,14 +294,18 @@ export default function NewOrderPage() {
       </div>
 
       {/* ── ORDER ITEMS ──────────────────────────── */}
-      <div className="glass rounded-2xl p-5 border border-border">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-semibold text-sm text-foreground flex items-center gap-2">
-            <Package size={16} className="text-primary" /> Products
-          </h2>
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+              <Package size={15} />
+            </span>
+            <h2 className="font-semibold text-sm text-gray-900">Products</h2>
+          </div>
           <button
+            type="button"
             onClick={() => setShowProductPicker(!showProductPicker)}
-            className="flex items-center gap-1 text-primary text-sm font-medium hover:underline"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-semibold transition-colors"
           >
             <Plus size={14} /> Add Product
           </button>
@@ -257,144 +313,203 @@ export default function NewOrderPage() {
 
         {/* Product picker */}
         {showProductPicker && (
-          <div className="mb-4 glass rounded-xl border border-primary/30 p-3">
-            <Input
-              placeholder="Search products..."
-              value={productSearch}
-              onChange={e => setProductSearch(e.target.value)}
-              className="bg-secondary/50 text-sm mb-2"
-              autoFocus
-            />
-            <div className="space-y-1 max-h-48 overflow-y-auto">
+          <div className="rounded-xl bg-purple-50/60 border border-purple-200 p-3 space-y-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
+              <Input
+                placeholder="Search products..."
+                value={productSearch}
+                onChange={e => setProductSearch(e.target.value)}
+                className="pl-9 h-9 rounded-lg border-purple-200 bg-white text-sm text-gray-900"
+                autoFocus
+              />
+            </div>
+            <div className="space-y-1 max-h-52 overflow-y-auto">
               {filteredProducts.map(p => (
                 <button
+                  type="button"
                   key={p.id}
                   onClick={() => addProduct(p)}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-primary/10 transition-colors text-left"
+                  className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-white border border-purple-100 hover:border-purple-300 transition-colors text-left"
                 >
-                  <span className="text-foreground text-sm">{p.name}</span>
-                  <span className="text-primary text-sm font-medium"><Currency amount={p.default_selling_price} /></span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {p.photo_url ? (
+                      <img src={p.photo_url} alt="" className="w-8 h-8 rounded-md object-cover shrink-0" />
+                    ) : (
+                      <img src="/logo.png" alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-gray-900 text-sm font-medium truncate">{p.name}</p>
+                      {p.estimated_cost > 0 && (
+                        <p className="text-gray-400 text-[11px]">Cost: ₹{p.estimated_cost}</p>
+                      )}
+                    </div>
+                  </div>
+                  <span className="text-purple-700 text-sm font-bold shrink-0">
+                    <Currency amount={p.default_selling_price} />
+                  </span>
                 </button>
               ))}
               <button
+                type="button"
                 onClick={() => {
                   setItems(prev => [...prev, { product_name: productSearch || 'Custom item', quantity: 1, cost_price: 0, selling_price: 0, notes: '' }])
                   setShowProductPicker(false)
                   setProductSearch('')
                 }}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-primary/10 transition-colors text-left text-muted-foreground text-sm"
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-purple-100/70 transition-colors text-left text-purple-700 text-xs font-medium"
               >
-                <Plus size={12} /> Add custom item: "{productSearch || '...'}"
+                <Plus size={13} /> Add custom item: "{productSearch || 'Custom item'}"
               </button>
             </div>
           </div>
         )}
 
-        {/* Items */}
+        {/* Items list */}
         {items.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            <Package size={32} className="mx-auto mb-2 opacity-30" />
-            <p className="text-sm">No products added yet</p>
+          <div className="text-center py-8 rounded-xl border border-dashed border-gray-200 bg-gray-50/50">
+            <Package size={28} className="mx-auto mb-2 text-gray-300" />
+            <p className="text-sm font-medium text-gray-500">No products added yet</p>
+            <p className="text-xs text-gray-400 mt-0.5">Tap "+ Add Product" above to start</p>
           </div>
         ) : (
           <div className="space-y-3">
-            {/* Header */}
-            <div className="grid grid-cols-12 gap-2 text-xs text-muted-foreground px-1">
-              <span className="col-span-4">Product</span>
-              <span className="col-span-2 text-center">Qty</span>
-              <span className="col-span-2 text-center">Cost (₹)</span>
-              <span className="col-span-2 text-center">Sell (₹)</span>
-              <span className="col-span-1 text-center">Profit</span>
-              <span className="col-span-1"></span>
-            </div>
-            {items.map((item, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                <div className="col-span-4">
-                  <Input
-                    value={item.product_name}
-                    onChange={e => updateItem(idx, 'product_name', e.target.value)}
-                    className="bg-secondary/50 text-sm h-8"
-                  />
+            {items.map((item, idx) => {
+              const lineSell = item.selling_price * item.quantity
+              const lineProfit = (item.selling_price - item.cost_price) * item.quantity
+              return (
+                <div
+                  key={idx}
+                  className="rounded-xl bg-gray-50/80 border border-gray-200 p-3 space-y-2.5"
+                >
+                  {/* Top row: full-width Product Name + Delete */}
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={item.product_name}
+                      onChange={e => updateItem(idx, 'product_name', e.target.value)}
+                      placeholder="Product name"
+                      className="flex-1 min-w-0 h-10 rounded-lg border-gray-200 bg-white text-sm font-medium text-gray-900"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeItem(idx)}
+                      aria-label="Remove item"
+                      className="w-9 h-9 rounded-lg bg-rose-50 border border-rose-200/70 text-rose-500 hover:bg-rose-100 flex items-center justify-center shrink-0 transition-colors"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+
+                  {/* Middle row: Spacious 3-column Qty / Cost / Sell */}
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-medium text-gray-500 mb-1">Qty</label>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={item.quantity}
+                        onChange={e => updateItem(idx, 'quantity', Math.max(1, parseFloat(e.target.value) || 1))}
+                        className="h-10 rounded-lg border-gray-200 bg-white text-sm font-semibold text-center text-gray-900 px-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-gray-500 mb-1">Cost (₹)</label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={item.cost_price}
+                        onChange={e => updateItem(idx, 'cost_price', parseFloat(e.target.value) || 0)}
+                        className="h-10 rounded-lg border-gray-200 bg-white text-sm font-semibold text-center text-gray-900 px-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-gray-500 mb-1">Sell (₹)</label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={item.selling_price}
+                        onChange={e => updateItem(idx, 'selling_price', parseFloat(e.target.value) || 0)}
+                        className="h-10 rounded-lg border-gray-200 bg-white text-sm font-semibold text-center text-gray-900 px-2"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Bottom row: Line total & Profit pill */}
+                  <div className="flex items-center justify-between pt-2 border-t border-gray-200/80 text-xs">
+                    <span className="text-gray-500">
+                      Subtotal: <strong className="text-gray-900">₹{lineSell.toFixed(0)}</strong>
+                    </span>
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full font-semibold ${
+                        lineProfit >= 0
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-rose-50 text-rose-600'
+                      }`}
+                    >
+                      Profit: {lineProfit >= 0 ? '+' : ''}₹{lineProfit.toFixed(0)}
+                    </span>
+                  </div>
                 </div>
-                <div className="col-span-2">
-                  <Input
-                    type="number" min="1"
-                    value={item.quantity}
-                    onChange={e => updateItem(idx, 'quantity', parseFloat(e.target.value) || 1)}
-                    className="bg-secondary/50 text-sm h-8 text-center"
-                  />
-                </div>
-                <div className="col-span-2">
-                  <Input
-                    type="number"
-                    value={item.cost_price}
-                    onChange={e => updateItem(idx, 'cost_price', parseFloat(e.target.value) || 0)}
-                    className="bg-secondary/50 text-sm h-8 text-center"
-                  />
-                </div>
-                <div className="col-span-2">
-                  <Input
-                    type="number"
-                    value={item.selling_price}
-                    onChange={e => updateItem(idx, 'selling_price', parseFloat(e.target.value) || 0)}
-                    className="bg-secondary/50 text-sm h-8 text-center"
-                  />
-                </div>
-                <div className="col-span-1 text-center">
-                  <span className={`text-xs font-medium ${
-                    (item.selling_price - item.cost_price) * item.quantity >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                  }`}>
-                    ₹{((item.selling_price - item.cost_price) * item.quantity).toFixed(0)}
-                  </span>
-                </div>
-                <div className="col-span-1 flex justify-center">
-                  <button onClick={() => removeItem(idx)} className="text-muted-foreground hover:text-rose-400 transition-colors">
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
 
       {/* ── EXTRAS ───────────────────────────────── */}
-      <div className="glass rounded-2xl p-5 border border-border">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-semibold text-sm text-foreground">Extras / Add-ons</h2>
-          <button onClick={addExtra} className="text-primary text-sm font-medium hover:underline flex items-center gap-1">
-            <Plus size={14} /> Add Extra
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-semibold text-sm text-gray-900">Extras / Add-ons</h2>
+          <button
+            type="button"
+            onClick={addExtra}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gray-100 text-gray-700 hover:bg-gray-200 text-xs font-semibold transition-colors"
+          >
+            <Plus size={13} /> Add Extra
           </button>
         </div>
+
         {extras.length === 0 ? (
-          <p className="text-muted-foreground text-xs text-center py-3">
+          <p className="text-gray-400 text-xs text-center py-2">
             Delivery charge, packaging cost, special ingredient, etc.
           </p>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {extras.map((extra, idx) => (
-              <div key={idx} className="flex items-center gap-2">
-                <Input
-                  placeholder="Description (e.g. Delivery charge)"
-                  value={extra.description}
-                  onChange={e => updateExtra(idx, 'description', e.target.value)}
-                  className="flex-1 bg-secondary/50 text-sm h-8"
-                />
-                <Input
-                  type="number" placeholder="₹"
-                  value={extra.amount || ''}
-                  onChange={e => updateExtra(idx, 'amount', parseFloat(e.target.value) || 0)}
-                  className="w-20 bg-secondary/50 text-sm h-8"
-                />
-                <select
-                  value={extra.type}
-                  onChange={e => updateExtra(idx, 'type', e.target.value)}
-                  className="bg-secondary border border-border rounded-lg px-2 py-1 text-xs text-muted-foreground focus:outline-none"
-                >
-                  <option value="cost">Cost</option>
-                  <option value="revenue">Revenue</option>
-                </select>
-                <button onClick={() => removeExtra(idx)} className="text-muted-foreground hover:text-rose-400"><Trash2 size={14} /></button>
+              <div key={idx} className="rounded-xl bg-gray-50/80 border border-gray-200 p-2.5 space-y-2">
+                <div className="flex items-center gap-2">
+                  <Input
+                    placeholder="e.g. Delivery charge"
+                    value={extra.description}
+                    onChange={e => updateExtra(idx, 'description', e.target.value)}
+                    className="flex-1 min-w-0 h-9 rounded-lg border-gray-200 bg-white text-sm text-gray-900"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeExtra(idx)}
+                    aria-label="Remove extra"
+                    className="w-8 h-8 rounded-lg bg-rose-50 text-rose-500 hover:bg-rose-100 flex items-center justify-center shrink-0"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    type="number"
+                    placeholder="Amount (₹)"
+                    value={extra.amount || ''}
+                    onChange={e => updateExtra(idx, 'amount', parseFloat(e.target.value) || 0)}
+                    className="h-9 rounded-lg border-gray-200 bg-white text-sm text-gray-900"
+                  />
+                  <select
+                    value={extra.type}
+                    onChange={e => updateExtra(idx, 'type', e.target.value)}
+                    className="h-9 rounded-lg border border-gray-200 bg-white px-2.5 text-sm text-gray-900 focus:outline-none focus:border-purple-500"
+                  >
+                    <option value="cost">Cost (expense)</option>
+                    <option value="revenue">Revenue (charge)</option>
+                  </select>
+                </div>
               </div>
             ))}
           </div>
@@ -403,30 +518,34 @@ export default function NewOrderPage() {
 
       {/* ── ORDER SUMMARY ─────────────────────────── */}
       {items.length > 0 && (
-        <div className="glass rounded-2xl p-5 border border-primary/20 space-y-3">
-          <h2 className="font-semibold text-foreground">Order Summary</h2>
+        <div className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-purple-50 via-white to-pink-50 border border-purple-200 shadow-sm space-y-2.5">
+          <h2 className="font-bold text-sm text-gray-900">Order Summary</h2>
           <div className="space-y-1.5 text-sm">
-            <div className="flex justify-between text-muted-foreground">
+            <div className="flex justify-between text-gray-600">
               <span>Items ({items.reduce((s, i) => s + i.quantity, 0)})</span>
-              <span><Currency amount={itemsSell} /></span>
+              <span className="font-medium text-gray-900"><Currency amount={itemsSell} /></span>
             </div>
             {extrasRev > 0 && (
-              <div className="flex justify-between text-muted-foreground">
+              <div className="flex justify-between text-gray-600">
                 <span>Extras (revenue)</span>
-                <span><Currency amount={extrasRev} /></span>
+                <span className="font-medium text-gray-900"><Currency amount={extrasRev} /></span>
               </div>
             )}
-            <div className="flex justify-between font-semibold text-foreground border-t border-border pt-1.5">
-              <span>Total</span>
-              <span><Currency amount={totalSelling} /></span>
-            </div>
-            <div className="flex justify-between text-xs text-muted-foreground">
+            <div className="flex justify-between text-xs text-gray-500">
               <span>Total Cost</span>
               <span><Currency amount={totalCost} /></span>
             </div>
-            <div className="flex justify-between font-bold">
-              <span className="text-muted-foreground">Profit</span>
-              <span className={profit >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+            <div className="flex justify-between items-center font-bold text-base text-gray-900 border-t border-purple-200/70 pt-2">
+              <span>Total Bill</span>
+              <span className="text-purple-700 text-lg"><Currency amount={totalSelling} /></span>
+            </div>
+            <div className="flex justify-between items-center pt-0.5">
+              <span className="text-xs font-medium text-gray-600">Estimated Profit</span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                  profit >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+                }`}
+              >
                 {profit >= 0 ? '+' : ''}₹{profit.toFixed(0)}
               </span>
             </div>
@@ -435,34 +554,45 @@ export default function NewOrderPage() {
       )}
 
       {/* ── STATUS & NOTES ─────────────────────────── */}
-      <div className="glass rounded-2xl p-5 border border-border space-y-4">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm space-y-4">
         <div>
-          <Label className="text-muted-foreground text-sm">Order Status</Label>
+          <Label className="text-gray-700 text-xs font-semibold uppercase tracking-wider">Order Status</Label>
           <div className="grid grid-cols-3 gap-2 mt-2">
             {(['pending', 'delivered', 'paid'] as OrderStatus[]).map(s => (
               <button
+                type="button"
                 key={s}
                 onClick={() => setStatus(s)}
-                className={`py-2 rounded-xl text-xs font-medium transition-all capitalize ${
-                  status === s ? 'gradient-brand text-white' : 'glass text-muted-foreground hover:text-foreground'
+                className={`py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                  status === s
+                    ? 'gradient-brand text-white shadow-sm'
+                    : 'bg-gray-50 border border-gray-200 text-gray-700 hover:bg-gray-100'
                 }`}
               >
                 {s === 'pending' ? '⏳ Pending' : s === 'delivered' ? '📦 Delivered' : '✅ Paid'}
               </button>
             ))}
           </div>
+          {(status === 'delivered' || status === 'paid') && (
+            <p className="text-[11px] text-purple-600 mt-1.5">
+              Recipe ingredients will be deducted from Stock automatically when saved.
+            </p>
+          )}
         </div>
 
         {status === 'paid' && (
           <div>
-            <Label className="text-muted-foreground text-sm">Payment Method</Label>
+            <Label className="text-gray-700 text-xs font-semibold uppercase tracking-wider">Payment Method</Label>
             <div className="grid grid-cols-2 gap-2 mt-2">
               {(['cash', 'online'] as PaymentMethod[]).map(m => (
                 <button
+                  type="button"
                   key={m!}
                   onClick={() => setPaymentMethod(m)}
-                  className={`py-2 rounded-xl text-sm font-medium transition-all ${
-                    paymentMethod === m ? 'gradient-brand text-white' : 'glass text-muted-foreground hover:text-foreground'
+                  className={`py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                    paymentMethod === m
+                      ? 'gradient-brand text-white shadow-sm'
+                      : 'bg-gray-50 border border-gray-200 text-gray-700 hover:bg-gray-100'
                   }`}
                 >
                   {m === 'cash' ? '💵 Cash' : '📱 Online'}
@@ -473,11 +603,12 @@ export default function NewOrderPage() {
         )}
 
         <div>
-          <Label className="text-muted-foreground text-sm">Notes (optional)</Label>
+          <Label className="text-gray-700 text-xs font-semibold uppercase tracking-wider">Notes <span className="text-gray-400 font-normal normal-case">(optional)</span></Label>
           <Input
-            value={notes} onChange={e => setNotes(e.target.value)}
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
             placeholder="Any special notes..."
-            className="mt-1 bg-secondary/50"
+            className="mt-1.5 h-10 rounded-xl border-gray-200 bg-gray-50/80 focus:bg-white text-sm text-gray-900"
           />
         </div>
       </div>
@@ -486,7 +617,7 @@ export default function NewOrderPage() {
       <Button
         onClick={handleSubmit}
         disabled={saving || items.length === 0}
-        className="w-full gradient-brand border-0 text-white py-6 text-base font-semibold rounded-xl"
+        className="w-full gradient-brand border-0 text-white py-6 text-base font-bold rounded-2xl shadow-md hover:opacity-95 transition-opacity"
       >
         {saving ? 'Creating Order...' : `Create Order${items.length > 0 ? ` · ₹${totalSelling.toFixed(0)}` : ''}`}
       </Button>
